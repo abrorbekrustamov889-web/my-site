@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sun'iy Evolyutsiya va Ekotizim Laboratoriyasi — 1-Bosqich</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- =====================================================================
+       1. ILMIY LABORATORIYA DIZAYN TIZIMI VA CSS O'ZGARUVCHILARI
+       Yorug' fon (#F8FAFC), oq kartochkalar (#FFFFFF), aniq kulrang
+       chegaralar (#CBD5E1) va o'qishga qulay to'q matn (#0F172A).
+       ===================================================================== -->
+  <style>
+    :root {
+      --bg-lab: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F1F5F9;
+      --border-crisp: #CBD5E1;
+      --border-soft: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent-agent: #2563EB;
+      --accent-agent-soft: #EFF6FF;
+      --accent-food: #0D9488;
+      --accent-food-soft: #F0FDFA;
+      --accent-amber: #D97706;
+      --accent-rose: #E11D48;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-lab);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .lab-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-crisp);
+      border-radius: 0.75rem;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .lab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border-crisp);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .lab-btn:hover {
+      background-color: var(--bg-subtle);
+      border-color: #94A3B8;
+    }
+
+    .lab-btn:active {
+      transform: translateY(1px);
+    }
+
+    .lab-btn-primary {
+      background-color: #0F172A;
+      border-color: #0F172A;
+      color: #FFFFFF;
+    }
+
+    .lab-btn-primary:hover {
+      background-color: #1E293B;
+      border-color: #1E293B;
+    }
+
+    .lab-btn-emerald {
+      background-color: #0F766E;
+      border-color: #0F766E;
+      color: #FFFFFF;
+    }
+
+    .lab-btn-emerald:hover {
+      background-color: #0D9488;
+      border-color: #0D9488;
+    }
+
+    .speed-pill.active {
+      background-color: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+
+    #ecosystemCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      background-color: #FFFFFF;
+    }
+
+    /* Nozik scroll panel */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       2. YUQORI BOSHQARUV PANELI VA LABORATORIYA SARLAVHASI
+       Simulyatsiya holati, Pauza/Davom ettirish, Tezlik (1x, 2x, 4x),
+       + Oziq qo'shish va Qayta boshlash tugmalari.
+       ===================================================================== -->
+  <header class="border-b border-[#CBD5E1] bg-white sticky top-0 z-20">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Loyiha nomi va bosqich belgisi -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#2563EB] shrink-0">
+          <!-- Evolyutsiya / Atom SVG ikonkasi -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+            <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-25 12 12)" />
+            <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(25 12 12)" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-semibold tracking-tight text-[#0F172A]">
+              Sun'iy Evolyutsiya va Ekotizim Laboratoriyasi
+            </h1>
+            <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#334155] border border-[#CBD5E1]">
+              1-bosqich · Yadro
+            </span>
+          </div>
+          <p class="text-xs text-[#64748B]">
+            Tabiiy tanlanish, gen mutatsiyasi va energiya balansining real vaqtli simulyatsiyasi
+          </p>
+        </div>
+      </div>
+
+      <!-- Boshqaruv tugmalari guruhi -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Pause / Resume -->
+        <button id="btnTogglePause" type="button" class="lab-btn lab-btn-primary" title="Simulyatsiyani to'xtatish yoki davom ettirish">
+          <svg id="iconPause" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+          <svg id="iconPlay" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6,4 20,12 6,20" />
+          </svg>
+          <span id="labelPause">To'xtatish</span>
+        </button>
+
+        <!-- Simulyatsiya tezligi: 1x, 2x, 4x -->
+        <div class="inline-flex items-center rounded-lg bg-[#F1F5F9] p-0.5 border border-[#CBD5E1]" role="group" aria-label="Simulyatsiya tezligi">
+          <button type="button" data-speed="1" class="speed-pill lab-btn !border-0 !py-1.5 !px-2.5 !text-xs font-mono-num active">1x</button>
+          <button type="button" data-speed="2" class="speed-pill lab-btn !border-0 !py-1.5 !px-2.5 !text-xs font-mono-num">2x</button>
+          <button type="button" data-speed="4" class="speed-pill lab-btn !border-0 !py-1.5 !px-2.5 !text-xs font-mono-num">4x</button>
+        </div>
+
+        <!-- + Oziq qo'shish -->
+        <button id="btnAddFood" type="button" class="lab-btn lab-btn-emerald" title="Muhitga yangi oziq-ovqat manbalari qo'shish">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          <span>Oziq qo'shish</span>
+        </button>
+
+        <!-- Qayta boshlash -->
+        <button id="btnReset" type="button" class="lab-btn" title="Ekotizimni boshlang'ich holatga qaytarish">
+          <svg class="w-4 h-4 text-[#475569]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Qayta boshlash</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       3. ASOSIY ISH MAYDONI: SIMULYATSIYA KANVASI + GENETIK KO'RSATKICHLAR
+       ===================================================================== -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+    <!-- Chap/Asosiy ustun: Jonli metrikalar qatori + Simulyatsiya sahnasi -->
+    <section class="xl:col-span-8 flex flex-col gap-3">
+      <!-- Jonli ko'rsatkichlar (4 ta ixcham kartochka) -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="lab-card p-3">
+          <div class="flex items-center justify-between text-xs text-[#64748B] font-medium">
+            <span>Populyatsiya</span>
+            <span class="w-2 h-2 rounded-full bg-[#2563EB]"></span>
+          </div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="statPopulation" class="text-xl font-semibold font-mono-num text-[#0F172A]">0</span>
+            <span id="statBirthDeath" class="text-[11px] font-mono-num text-[#64748B]">+0 / -0</span>
+          </div>
+        </div>
+
+        <div class="lab-card p-3">
+          <div class="flex items-center justify-between text-xs text-[#64748B] font-medium">
+            <span>Oziq-ovqat</span>
+            <span class="w-2 h-2 rounded-full bg-[#0D9488]"></span>
+          </div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="statFood" class="text-xl font-semibold font-mono-num text-[#0F766E]">0</span>
+            <span class="text-[11px] text-[#64748B]">birlik</span>
+          </div>
+        </div>
+
+        <div class="lab-card p-3">
+          <div class="flex items-center justify-between text-xs text-[#64748B] font-medium">
+            <span>Maks. Avlod</span>
+            <span class="w-2 h-2 rounded-full bg-[#D97706]"></span>
+          </div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="statMaxGen" class="text-xl font-semibold font-mono-num text-[#0F172A]">1</span>
+            <span class="text-[11px] text-[#64748B]">avlod</span>
+          </div>
+        </div>
+
+        <div class="lab-card p-3">
+          <div class="flex items-center justify-between text-xs text-[#64748B] font-medium">
+            <span>Vaqt (Takt)</span>
+            <span id="statusBadge" class="text-[11px] font-medium text-[#0F766E]">Faol</span>
+          </div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span id="statTick" class="text-xl font-semibold font-mono-num text-[#0F172A]">0</span>
+            <span id="statSpeedLabel" class="text-[11px] font-mono-num text-[#2563EB]">1x tezlik</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ekotizim kanvas kartochkasi -->
+      <div class="lab-card overflow-hidden flex flex-col">
+        <div class="px-4 py-2.5 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
+          <div class="flex items-center gap-4 flex-wrap">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full bg-[#2563EB] inline-block"></span>
+              Agent (yo'nalish ko'rsatkichi bilan)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#0D9488] inline-block"></span>
+              Oziq manbai (+energiya)
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-3 h-3 rounded-full border border-dashed border-[#94A3B8] inline-block"></span>
+              Ko'rish radiusi (nozik)
+            </span>
+          </div>
+          <span class="text-[#64748B]">Maslahat: maydonga bosib qo'shimcha oziq tashlang</span>
+        </div>
+
+        <!-- Moslashuvchan kanvas konteyneri -->
+        <div class="relative w-full h-[460px] sm:h-[540px] lg:h-[580px]">
+          <canvas id="ecosystemCanvas"></canvas>
+
+          <!-- Populyatsiya to'liq yo'qolganda ko'rsatiladigan qisqa xabarnoma -->
+          <div id="extinctionBanner" class="hidden absolute inset-0 bg-white/80 backdrop-blur-[1px] flex items-center justify-center p-4">
+            <div class="lab-card p-5 max-w-sm w-full text-center">
+              <p class="text-sm font-semibold text-[#0F172A]">Populyatsiya tugadi</p>
+              <p class="text-xs text-[#475569] mt-1">
+                Barcha agentlar energiya tanqisligi sabab nobud bo'ldi. Yangi populyatsiya bilan davom ettirishingiz mumkin.
+              </p>
+              <button id="btnRespawnAfterExtinction" type="button" class="lab-btn lab-btn-primary mt-4 w-full">
+                Yangi populyatsiya yaratish
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- O'ng ustun: Populyatsiyaning o'rtacha genlari va metabolik qoidalar -->
+    <aside class="xl:col-span-4 flex flex-col gap-3">
+      <!-- 4 ta asosiy genning o'rtacha qiymatlari -->
+      <div class="lab-card p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-[#0F172A]">O'rtacha Gen Ko'rsatkichlari</h2>
+            <p class="text-xs text-[#64748B]">Joriy tirik populyatsiya bo'yicha o'rtacha qiymatlar</p>
+          </div>
+          <span class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0]">
+            4 GEN
+          </span>
+        </div>
+
+        <div class="space-y-3.5">
+          <!-- 1. Harakat tezligi -->
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-medium text-[#0F172A]">1. Harakat tezligi</span>
+              <span id="avgSpeedVal" class="font-mono-num font-semibold text-[#2563EB]">0.00</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#F1F5F9] overflow-hidden border border-[#E2E8F0]">
+              <div id="avgSpeedBar" class="h-full bg-[#2563EB] rounded-full transition-all duration-150" style="width: 50%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-[#64748B] font-mono-num mt-0.5">
+              <span>min: 0.8</span>
+              <span>maks: 4.2</span>
+            </div>
+          </div>
+
+          <!-- 2. Ko'rish radiusi -->
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-medium text-[#0F172A]">2. Ko'rish radiusi</span>
+              <span id="avgVisionVal" class="font-mono-num font-semibold text-[#0284C7]">0 px</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#F1F5F9] overflow-hidden border border-[#E2E8F0]">
+              <div id="avgVisionBar" class="h-full bg-[#0284C7] rounded-full transition-all duration-150" style="width: 50%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-[#64748B] font-mono-num mt-0.5">
+              <span>min: 35px</span>
+              <span>maks: 175px</span>
+            </div>
+          </div>
+
+          <!-- 3. Energiya sarflash samaradorligi -->
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-medium text-[#0F172A]">3. Energiya samaradorligi</span>
+              <span id="avgEfficiencyVal" class="font-mono-num font-semibold text-[#0F766E]">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#F1F5F9] overflow-hidden border border-[#E2E8F0]">
+              <div id="avgEfficiencyBar" class="h-full bg-[#0F766E] rounded-full transition-all duration-150" style="width: 50%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-[#64748B] font-mono-num mt-0.5">
+              <span>past (0.20)</span>
+              <span>yuqori (0.95)</span>
+            </div>
+          </div>
+
+          <!-- 4. O'lchami -->
+          <div>
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-medium text-[#0F172A]">4. Agent o'lchami</span>
+              <span id="avgSizeVal" class="font-mono-num font-semibold text-[#4F46E5]">0.0 r</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#F1F5F9] overflow-hidden border border-[#E2E8F0]">
+              <div id="avgSizeBar" class="h-full bg-[#4F46E5] rounded-full transition-all duration-150" style="width: 50%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-[#64748B] font-mono-num mt-0.5">
+              <span>kichik: 5.0</span>
+              <span>katta: 14.0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ekotizim qoidalari va mutatsiya izohi -->
+      <div class="lab-card p-4">
+        <h2 class="text-sm font-semibold text-[#0F172A] mb-2">Evolyutsiya Yadro Qoidalari</h2>
+        <ul class="space-y-2 text-xs text-[#475569] leading-relaxed">
+          <li class="flex items-start gap-2">
+            <span class="mt-1 w-1.5 h-1.5 rounded-full bg-[#0D9488] shrink-0"></span>
+            <span><strong class="text-[#0F172A]">Oziqlanish:</strong> Agentlar ko'rish radiusidagi oziqqa yo'naladi va iste'mol qilganda energiya oladi. Muhitda oziq muntazam yangilanib turadi.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1 w-1.5 h-1.5 rounded-full bg-[#2563EB] shrink-0"></span>
+            <span><strong class="text-[#0F172A]">Metabolizm sarfi:</strong> Tezlik oshishi, katta o'lcham va keng ko'rish radiusi energiyani ko'proq sarflaydi; yuqori samaradorlik esa sarfni kamaytiradi.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1 w-1.5 h-1.5 rounded-full bg-[#D97706] shrink-0"></span>
+            <span><strong class="text-[#0F172A]">Ko'payish va mutatsiya:</strong> Energiya yetarli darajaga yetganda yangi avlod tug'iladi va uning har bir geniga kichik tasodfiy mutatsiya qo'shiladi.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="mt-1 w-1.5 h-1.5 rounded-full bg-[#E11D48] shrink-0"></span>
+            <span><strong class="text-[#0F172A]">O'lim:</strong> Energiyasi <span class="font-mono-num">0</span> ga tushgan agent muhitdan chiqib ketadi.</span>
+          </li>
+        </ul>
+        <div class="mt-3 pt-3 border-t border-[#E2E8F0] text-[11px] text-[#64748B]">
+          2-bosqichda genlar dinamikasi grafiklari va alohida agentni tanlab kuzatish oynasi qo'shiladi.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- =====================================================================
+       4. SIMULYATSIYA KONFIGURATSIYASI VA GEN CHEGARALARI
+       ===================================================================== -->
+  <script>
+    const LAB_CONFIG = {
+      initialAgents: 26,
+      initialFood: 45,
+      maxFood: 140,
+      foodSpawnIntervalTicks: 10, // Har N taktda yangi oziq paydo bo'ladi
+      foodSpawnBatchSize: 2,
+      foodEnergyValue: 34,
+      foodRadius: 4.2,
+
+      // Agent energiya parametrlari
+      startingEnergy: 75,
+      maxEnergyCap: 220,
+      reproductionThreshold: 135,
+      reproductionEnergyCost: 62, // Ko'payishda sarflanadigan energiya
+      childInitialEnergy: 56,
+
+      // 4 ta genning ruxsat etilgan chegaralari (min / max / mutatsiya og'ishi)
+      genes: {
+        speed: { min: 0.8, max: 4.2, mutationStd: 0.28, defaultMin: 1.4, defaultMax: 2.8 },
+        vision: { min: 35, max: 175, mutationStd: 14, defaultMin: 65, defaultMax: 125 },
+        // efficiency: [0.20 .. 0.95] — yuqori qiymat energiya sarfini kamaytiradi
+        efficiency: { min: 0.20, max: 0.95, mutationStd: 0.06, defaultMin: 0.40, defaultMax: 0.75 },
+        size: { min: 5.0, max: 14.0, mutationStd: 0.75, defaultMin: 6.5, defaultMax: 10.5 }
+      },
+
+      // Metabolik sarf koeffitsiyentlari
+      metabolism: {
+        baseBurn: 0.045,
+        speedWeight: 0.032,
+        sizeWeight: 0.014,
+        visionWeight: 0.00045
+      }
+    };
+
+    /**
+     * Qiymatni [min, max] oralig'ida ushlab turuvchi yordamchi funksiya
+     */
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    /**
+     * Box-Muller usulida normal (Gauss) taqsimotli tasodifiy son qaytaradi.
+     * Mutatsiyalarni tabiiy va silliq qilish uchun ishlatiladi.
+     */
+    function randomGaussian(mean = 0, stdDev = 1) {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      const z = Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      return z * stdDev + mean;
+    }
+
+    function randomRange(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    /**
+     * Gen qiymatiga mutatsiya qo'llash
+     */
+    function mutateGene(value, geneSpec) {
+      const mutated = value + randomGaussian(0, geneSpec.mutationStd);
+      return clamp(mutated, geneSpec.min, geneSpec.max);
+    }
+
+    // =====================================================================
+    // 5. OZIQ-OVQAT VA AGENT SINFLARI
+    // =====================================================================
+    class FoodItem {
+      constructor(x, y, energy = LAB_CONFIG.foodEnergyValue) {
+        this.x = x;
+        this.y = y;
+        this.energy = energy;
+        this.radius = LAB_CONFIG.foodRadius;
+        this.pulsePhase = Math.random() * Math.PI * 2;
+      }
+
+      update() {
+        this.pulsePhase += 0.06;
+      }
+
+      draw(ctx) {
+        const pulse = 1 + Math.sin(this.pulsePhase) * 0.12;
+        const r = this.radius * pulse;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = '#0D9488';
+        ctx.fill();
+
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#0F766E';
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    class Agent {
+      /**
+       * @param {number} x
+       * @param {number} y
+       * @param {object|null} genes - { speed, vision, efficiency, size }
+       * @param {number} generation
+       * @param {number} energy
+       */
+      constructor(x, y, genes = null, generation = 1, energy = LAB_CONFIG.startingEnergy) {
+        this.id = Agent.nextId++;
+        this.x = x;
+        this.y = y;
+        this.generation = generation;
+        this.energy = energy;
+        this.age = 0;
+
+        if (genes) {
+          this.genes = { ...genes };
+        } else {
+          const g = LAB_CONFIG.genes;
+          this.genes = {
+            speed: randomRange(g.speed.defaultMin, g.speed.defaultMax),
+            vision: randomRange(g.vision.defaultMin, g.vision.defaultMax),
+            efficiency: randomRange(g.efficiency.defaultMin, g.efficiency.defaultMax),
+            size: randomRange(g.size.defaultMin, g.size.defaultMax)
+          };
+        }
+
+        // Boshlang'ich harakat yo'nalishi
+        this.angle = randomRange(0, Math.PI * 2);
+        this.vx = Math.cos(this.angle) * this.genes.speed;
+        this.vy = Math.sin(this.angle) * this.genes.speed;
+      }
+
+      /**
+       * Ko'rish radiusi ichidagi eng yaqin oziqni topadi
+       */
+      findNearestFood(foods) {
+        let nearest = null;
+        let minDistSq = this.genes.vision * this.genes.vision;
+
+        for (let i = 0; i < foods.length; i++) {
+          const f = foods[i];
+          const dx = f.x - this.x;
+          const dy = f.y - this.y;
+          const distSq = dx * dx + dy * dy;
+          if (distSq < minDistSq) {
+            minDistSq = distSq;
+            nearest = f;
+          }
+        }
+        return nearest;
+      }
+
+      /**
+       * Harakat, oziq izlash, metabolizm va chegaralarni qayta ishlash
+       */
+      update(foods, width, height) {
+        this.age += 1;
+
+        // 1. Oziq izlash yoki erkin harakatlanish
+        const targetFood = this.findNearestFood(foods);
+        if (targetFood) {
+          const desiredAngle = Math.atan2(targetFood.y - this.y, targetFood.x - this.x);
+          // Burilishni silliqlashtirish
+          let diff = desiredAngle - this.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          this.angle += diff * 0.16;
+        } else {
+          // Tabiiy mayin burilish
+          this.angle += randomGaussian(0, 0.14);
+        }
+
+        // 2. Tezlik geniga mos siljish
+        this.vx = Math.cos(this.angle) * this.genes.speed;
+        this.vy = Math.sin(this.angle) * this.genes.speed;
+        this.x += this.vx;
+        this.y += this.vy;
+
+        // 3. Muhit devorlaridan yumshoq qaytish
+        const margin = this.genes.size + 4;
+        if (this.x < margin) {
+          this.x = margin;
+          this.angle = Math.atan2(this.vy, Math.abs(this.vx));
+        } else if (this.x > width - margin) {
+          this.x = width - margin;
+          this.angle = Math.atan2(this.vy, -Math.abs(this.vx));
+        }
+
+        if (this.y < margin) {
+          this.y = margin;
+          this.angle = Math.atan2(Math.abs(this.vy), this.vx);
+        } else if (this.y > height - margin) {
+          this.y = height - margin;
+          this.angle = Math.atan2(-Math.abs(this.vy), this.vx);
+        }
+
+        // 4. Energiya sarflash (tezlik, o'lcham va ko'rish radiusi oshiradi; samaradorlik kamaytiradi)
+        const m = LAB_CONFIG.metabolism;
+        const rawCost =
+          m.baseBurn +
+          Math.pow(this.genes.speed, 1.35) * m.speedWeight +
+          Math.pow(this.genes.size, 1.25) * m.sizeWeight +
+          this.genes.vision * m.visionWeight;
+
+        // efficiency 0.20 bo'lsa ~0.85x sarf, 0.95 bo'lsa ~0.28x sarf
+        const efficiencyMultiplier = 1.05 - this.genes.efficiency * 0.8;
+        const energyBurn = rawCost * efficiencyMultiplier;
+
+        this.energy -= energyBurn;
+      }
+
+      /**
+       * Oziqni iste'mol qilish
+       */
+      eat(food) {
+        this.energy = Math.min(LAB_CONFIG.maxEnergyCap, this.energy + food.energy);
+      }
+
+      /**
+       * Ko'payish shartini tekshirish
+       */
+      canReproduce() {
+        return this.energy >= LAB_CONFIG.reproductionThreshold;
+      }
+
+      /**
+       * Mutatsiyalangan yangi avlod (bola) yaratish
+       */
+      reproduce() {
+        this.energy -= LAB_CONFIG.reproductionEnergyCost;
+
+        const g = LAB_CONFIG.genes;
+        const childGenes = {
+          speed: mutateGene(this.genes.speed, g.speed),
+          vision: mutateGene(this.genes.vision, g.vision),
+          efficiency: mutateGene(this.genes.efficiency, g.efficiency),
+          size: mutateGene(this.genes.size, g.size)
+        };
+
+        // Bola ota-onaning biroz yonida paydo bo'ladi
+        const offsetAngle = randomRange(0, Math.PI * 2);
+        const offsetDist = this.genes.size + 6;
+        const childX = this.x + Math.cos(offsetAngle) * offsetDist;
+        const childY = this.y + Math.sin(offsetAngle) * offsetDist;
+
+        return new Agent(
+          childX,
+          childY,
+          childGenes,
+          this.generation + 1,
+          LAB_CONFIG.childInitialEnergy
+        );
+      }
+
+      isDead() {
+        return this.energy <= 0;
+      }
+
+      /**
+       * Agentni toza ilmiy uslubda chizish
+       */
+      draw(ctx, showVision = true) {
+        const r = this.genes.size;
+        const energyRatio = clamp(this.energy / LAB_CONFIG.reproductionThreshold, 0, 1);
+
+        ctx.save();
+
+        // Ko'rish radiusi (juda nozik chegara)
+        if (showVision) {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.genes.vision, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Agent tanasi: energiya darajasiga ko'ra sokin ko'k/indigo tuslar
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = energyRatio > 0.45 ? '#2563EB' : '#3B82F6';
+        ctx.fill();
+
+        // Tashqi halqa — samaradorlikka mos nozik chegara
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = this.genes.efficiency > 0.65 ? '#0F766E' : '#1E3A8A';
+        ctx.stroke();
+
+        // Harakat yo'nalishini ko'rsatuvchi kichik ko'rsatkich nuqta/chiziq
+        const tipX = this.x + Math.cos(this.angle) * (r + 3.5);
+        const tipY = this.y + Math.sin(this.angle) * (r + 3.5);
+        ctx.beginPath();
+        ctx.moveTo(this.x + Math.cos(this.angle) * (r * 0.5), this.y + Math.sin(this.angle) * (r * 0.5));
+        ctx.lineTo(tipX, tipY);
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Ichki energiya indikatori (markaziy nuqta)
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, Math.max(1.6, r * 0.28 * energyRatio), 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    Agent.nextId = 1;
+
+    // =====================================================================
+    // 6. SIMULYATSIYA DVIGATELI VA KANVAS RENDERERI
+    // =====================================================================
+    class EcosystemSimulation {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.width = 800;
+        this.height = 540;
+
+        this.isPaused = false;
+        this.speedMultiplier = 1; // 1, 2, 4
+        this.tick = 0;
+        this.birthsCount = 0;
+        this.deathsCount = 0;
+
+        this.agents = [];
+        this.foods = [];
+
+        this.resizeCanvas();
+        this.reset();
+      }
+
+      /**
+       * Konteyner o'lchamiga mos ravishda kanvas o'lchamini yangilaydi
+       */
+      resizeCanvas() {
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        this.width = Math.max(300, rect.width);
+        this.height = Math.max(260, rect.height);
+
+        this.canvas.width = Math.floor(this.width * dpr);
+        this.canvas.height = Math.floor(this.height * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Agar agentlar yoki oziqlar yangi chegaradan chiqib qolsa, ichkariga kiritadi
+        for (const a of this.agents) {
+          a.x = clamp(a.x, a.genes.size + 4, this.width - a.genes.size - 4);
+          a.y = clamp(a.y, a.genes.size + 4, this.height - a.genes.size - 4);
+        }
+        for (const f of this.foods) {
+          f.x = clamp(f.x, 8, this.width - 8);
+          f.y = clamp(f.y, 8, this.height - 8);
+        }
+      }
+
+      /**
+       * Simulyatsiyani boshlang'ich holatga qaytaradi
+       */
+      reset() {
+        this.tick = 0;
+        this.birthsCount = 0;
+        this.deathsCount = 0;
+        this.agents = [];
+        this.foods = [];
+
+        for (let i = 0; i < LAB_CONFIG.initialAgents; i++) {
+          const x = randomRange(24, Math.max(25, this.width - 24));
+          const y = randomRange(24, Math.max(25, this.height - 24));
+          this.agents.push(new Agent(x, y));
+        }
+
+        this.spawnFoodBatch(LAB_CONFIG.initialFood);
+      }
+
+      /**
+       * Muhitga belgilangan miqdorda oziq qo'shadi (ixtiyoriy markaz atrofida)
+       */
+      spawnFoodBatch(count, centerX = null, centerY = null, spread = 45) {
+        const availableSlots = LAB_CONFIG.maxFood - this.foods.length;
+        const toSpawn = Math.min(count, Math.max(0, availableSlots));
+
+        for (let i = 0; i < toSpawn; i++) {
+          let x, y;
+          if (centerX !== null && centerY !== null) {
+            x = clamp(centerX + randomGaussian(0, spread * 0.45), 10, this.width - 10);
+            y = clamp(centerY + randomGaussian(0, spread * 0.45), 10, this.height - 10);
+          } else {
+            x = randomRange(10, Math.max(11, this.width - 10));
+            y = randomRange(10, Math.max(11, this.height - 10));
+          }
+          this.foods.push(new FoodItem(x, y));
+        }
+      }
+
+      /**
+       * Bitta simulyatsiya taktini bajaradi
+       */
+      stepTick() {
+        this.tick += 1;
+
+        // 1. Muntazam oziq paydo bo'lishi
+        if (this.tick % LAB_CONFIG.foodSpawnIntervalTicks === 0 && this.foods.length < LAB_CONFIG.maxFood) {
+          this.spawnFoodBatch(LAB_CONFIG.foodSpawnBatchSize);
+        }
+
+        for (const f of this.foods) {
+          f.update();
+        }
+
+        const newChildren = [];
+        const survivingAgents = [];
+
+        // 2. Har bir agentni yangilash, oziqlantirish, ko'paytirish yoki o'limini tekshirish
+        for (let i = 0; i < this.agents.length; i++) {
+          const agent = this.agents[i];
+          agent.update(this.foods, this.width, this.height);
+
+          // Oziq bilan to'qnashuvni tekshirish
+          for (let j = this.foods.length - 1; j >= 0; j--) {
+            const food = this.foods[j];
+            const dx = agent.x - food.x;
+            const dy = agent.y - food.y;
+            const eatDist = agent.genes.size + food.radius;
+            if (dx * dx + dy * dy <= eatDist * eatDist) {
+              agent.eat(food);
+              this.foods.splice(j, 1);
+            }
+          }
+
+          // Energiya tugagan bo'lsa nobud bo'ladi
+          if (agent.isDead()) {
+            this.deathsCount += 1;
+            continue;
+          }
+
+          // Energiya yetarli bo'lsa yangi avlod yaratadi
+          if (agent.canReproduce()) {
+            const child = agent.reproduce();
+            newChildren.push(child);
+            this.birthsCount += 1;
+          }
+
+          survivingAgents.push(agent);
+        }
+
+        this.agents = survivingAgents.concat(newChildren);
+      }
+
+      /**
+       * Joriy tezlik ko'paytmasiga ko'ra bir kadrda bir necha takt yuradi
+       */
+      update() {
+        if (this.isPaused) return;
+        const steps = this.speedMultiplier;
+        for (let s = 0; s < steps; s++) {
+          this.stepTick();
+        }
+      }
+
+      /**
+       * Kanvasga fon katakchasi, oziqlar va agentlarni chizadi
+       */
+      render() {
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, this.width, this.height);
+
+        // Ilmiy laboratoriya uslubidagi juda mayin koordinata katakchalari
+        const gridSize = 48;
+        ctx.save();
+        ctx.strokeStyle = '#F1F5F9';
+        ctx.lineWidth = 1;
+        for (let x = gridSize; x < this.width; x += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, this.height);
+          ctx.stroke();
+        }
+        for (let y = gridSize; y < this.height; y += gridSize) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(this.width, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Oziq manbalarini chizish
+        for (const food of this.foods) {
+          food.draw(ctx);
+        }
+
+        // Agentlarni chizish (ko'rish radiusini populyatsiya juda ko'payib ketsa ixchamlashtiramiz)
+        const showVision = this.agents.length <= 75;
+        for (const agent of this.agents) {
+          agent.draw(ctx, showVision);
+        }
+      }
+
+      /**
+       * Populyatsiya statistikasi va o'rtacha genlarni hisoblaydi
+       */
+      getMetrics() {
+        const count = this.agents.length;
+        let maxGen = 1;
+        let sumSpeed = 0;
+        let sumVision = 0;
+        let sumEfficiency = 0;
+        let sumSize = 0;
+
+        for (const a of this.agents) {
+          if (a.generation > maxGen) maxGen = a.generation;
+          sumSpeed += a.genes.speed;
+          sumVision += a.genes.vision;
+          sumEfficiency += a.genes.efficiency;
+          sumSize += a.genes.size;
+        }
+
+        return {
+          population: count,
+          foodCount: this.foods.length,
+          maxGen: count > 0 ? maxGen : 1,
+          tick: this.tick,
+          births: this.birthsCount,
+          deaths: this.deathsCount,
+          avgGenes: count > 0 ? {
+            speed: sumSpeed / count,
+            vision: sumVision / count,
+            efficiency: sumEfficiency / count,
+            size: sumSize / count
+          } : null
+        };
+      }
+    }
+
+    // =====================================================================
+    // 7. UI KONTROLLERI VA HODISALARNI BOG'LASH
+    // =====================================================================
+    (function initLab() {
+      const canvas = document.getElementById('ecosystemCanvas');
+      const sim = new EcosystemSimulation(canvas);
+
+      // UI elementlari
+      const btnTogglePause = document.getElementById('btnTogglePause');
+      const iconPause = document.getElementById('iconPause');
+      const iconPlay = document.getElementById('iconPlay');
+      const labelPause = document.getElementById('labelPause');
+      const statusBadge = document.getElementById('statusBadge');
+
+      const speedButtons = document.querySelectorAll('.speed-pill');
+      const statSpeedLabel = document.getElementById('statSpeedLabel');
+
+      const btnAddFood = document.getElementById('btnAddFood');
+      const btnReset = document.getElementById('btnReset');
+      const btnRespawnAfterExtinction = document.getElementById('btnRespawnAfterExtinction');
+      const extinctionBanner = document.getElementById('extinctionBanner');
+
+      const statPopulation = document.getElementById('statPopulation');
+      const statBirthDeath = document.getElementById('statBirthDeath');
+      const statFood = document.getElementById('statFood');
+      const statMaxGen = document.getElementById('statMaxGen');
+      const statTick = document.getElementById('statTick');
+
+      const avgSpeedVal = document.getElementById('avgSpeedVal');
+      const avgVisionVal = document.getElementById('avgVisionVal');
+      const avgEfficiencyVal = document.getElementById('avgEfficiencyVal');
+      const avgSizeVal = document.getElementById('avgSizeVal');
+
+      const avgSpeedBar = document.getElementById('avgSpeedBar');
+      const avgVisionBar = document.getElementById('avgVisionBar');
+      const avgEfficiencyBar = document.getElementById('avgEfficiencyBar');
+      const avgSizeBar = document.getElementById('avgSizeBar');
+
+      function syncPauseUI() {
+        if (sim.isPaused) {
+          iconPause.classList.add('hidden');
+          iconPlay.classList.remove('hidden');
+          labelPause.textContent = 'Davom ettirish';
+          statusBadge.textContent = "To'xtatilgan";
+          statusBadge.className = 'text-[11px] font-medium text-[#D97706]';
+        } else {
+          iconPause.classList.remove('hidden');
+          iconPlay.classList.add('hidden');
+          labelPause.textContent = "To'xtatish";
+          statusBadge.textContent = 'Faol';
+          statusBadge.className = 'text-[11px] font-medium text-[#0F766E]';
+        }
+      }
+
+      btnTogglePause.addEventListener('click', () => {
+        sim.isPaused = !sim.isPaused;
+        syncPauseUI();
+      });
+
+      speedButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const speed = Number(btn.dataset.speed);
+          sim.speedMultiplier = speed;
+          statSpeedLabel.textContent = `${speed}x tezlik`;
+
+          speedButtons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      btnAddFood.addEventListener('click', () => {
+        sim.spawnFoodBatch(15);
+        sim.render();
+        updateStatsUI();
+      });
+
+      btnReset.addEventListener('click', () => {
+        sim.reset();
+        sim.isPaused = false;
+        syncPauseUI();
+        extinctionBanner.classList.add('hidden');
+        sim.render();
+        updateStatsUI();
+      });
+
+      btnRespawnAfterExtinction.addEventListener('click', () => {
+        sim.reset();
+        sim.isPaused = false;
+        syncPauseUI();
+        extinctionBanner.classList.add('hidden');
+      });
+
+      // Kanvas ustiga bosganda o'sha nuqta atrofida yangi oziq manbalari qo'shish
+      canvas.addEventListener('click', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const clickY = e.clientY - rect.top;
+        sim.spawnFoodBatch(6, clickX, clickY, 28);
+        sim.render();
+        updateStatsUI();
+      });
+
+      window.addEventListener('resize', () => {
+        sim.resizeCanvas();
+        sim.render();
+      });
+
+      function updateStatsUI() {
+        const m = sim.getMetrics();
+        statPopulation.textContent = m.population;
+        statBirthDeath.textContent = `+${m.births} / -${m.deaths}`;
+        statFood.textContent = m.foodCount;
+        statMaxGen.textContent = m.maxGen;
+        statTick.textContent = m.tick;
+
+        if (m.population === 0 && m.tick > 0) {
+          extinctionBanner.classList.remove('hidden');
+        } else {
+          extinctionBanner.classList.add('hidden');
+        }
+
+        if (m.avgGenes) {
+          const gSpec = LAB_CONFIG.genes;
+          const { speed, vision, efficiency, size } = m.avgGenes;
+
+          avgSpeedVal.textContent = speed.toFixed(2);
+          avgVisionVal.textContent = `${Math.round(vision)} px`;
+          avgEfficiencyVal.textContent = `${Math.round(efficiency * 100)}%`;
+          avgSizeVal.textContent = `${size.toFixed(1)} r`;
+
+          avgSpeedBar.style.width = `${clamp(((speed - gSpec.speed.min) / (gSpec.speed.max - gSpec.speed.min)) * 100, 4, 100)}%`;
+          avgVisionBar.style.width = `${clamp(((vision - gSpec.vision.min) / (gSpec.vision.max - gSpec.vision.min)) * 100, 4, 100)}%`;
+          avgEfficiencyBar.style.width = `${clamp(((efficiency - gSpec.efficiency.min) / (gSpec.efficiency.max - gSpec.efficiency.min)) * 100, 4, 100)}%`;
+          avgSizeBar.style.width = `${clamp(((size - gSpec.size.min) / (gSpec.size.max - gSpec.size.min)) * 100, 4, 100)}%`;
+        } else {
+          avgSpeedVal.textContent = '—';
+          avgVisionVal.textContent = '—';
+          avgEfficiencyVal.textContent = '—';
+          avgSizeVal.textContent = '—';
+          avgSpeedBar.style.width = '0%';
+          avgVisionBar.style.width = '0%';
+          avgEfficiencyBar.style.width = '0%';
+          avgSizeBar.style.width = '0%';
+        }
+      }
+
+      // Asosiy animatsiya sikli
+      let lastUiSync = 0;
+      function loop(timestamp) {
+        try {
+          sim.update();
+          sim.render();
+
+          // Statistikani har ~120 ms da yangilash (interfeysni ortiqcha yuklamaslik uchun)
+          if (timestamp - lastUiSync > 120) {
+            updateStatsUI();
+            lastUiSync = timestamp;
+          }
+        } catch (err) {
+          console.error('Simulyatsiya siklida xatolik:', err);
+        }
+        requestAnimationFrame(loop);
+      }
+
+      updateStatsUI();
+      sim.render();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
