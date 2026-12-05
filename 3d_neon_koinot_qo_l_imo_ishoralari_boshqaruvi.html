@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEBULA // HUD — 3D Qo‘l Boshqaruvi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Google MediaPipe Hands & Utils CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <style>
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-purple: #a855f7;
+            --neon-crimson: #ff0055;
+            --neon-gold: #ffaa00;
+            --hud-bg: rgba(5, 10, 20, 0.65);
+            --hud-border: rgba(0, 243, 255, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Three.js Canvas */
+        #three-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+
+        /* Subtle CRT / Scanline & Vignette Effect */
+        .hud-vignette {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+            background: radial-gradient(circle at center, transparent 50%, rgba(0, 0, 0, 0.85) 100%);
+        }
+
+        .hud-grid-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 4;
+            background-image: 
+                linear-gradient(rgba(0, 243, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 243, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+
+        /* HUD Glass Panel */
+        .hud-panel {
+            background: var(--hud-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--hud-border);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.08), inset 0 0 15px rgba(0, 243, 255, 0.05);
+            transition: border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .hud-panel.fist-mode {
+            border-color: rgba(255, 0, 85, 0.45);
+            box-shadow: 0 0 25px rgba(255, 0, 85, 0.15), inset 0 0 15px rgba(255, 0, 85, 0.08);
+        }
+
+        /* Corner Brackets */
+        .corner-bracket {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-color: var(--neon-cyan);
+            transition: border-color 0.4s ease;
+            pointer-events: none;
+        }
+        .fist-mode .corner-bracket {
+            border-color: var(--neon-crimson);
+        }
+        .cb-tl { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; }
+        .cb-tr { top: -1px; right: -1px; border-top: 2px solid; border-right: 2px solid; }
+        .cb-bl { bottom: -1px; left: -1px; border-bottom: 2px solid; border-left: 2px solid; }
+        .cb-br { bottom: -1px; right: -1px; border-bottom: 2px solid; border-right: 2px solid; }
+
+        /* Neon Glow Text */
+        .glow-cyan {
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.7), 0 0 20px rgba(0, 243, 255, 0.4);
+        }
+        .glow-crimson {
+            text-shadow: 0 0 10px rgba(255, 0, 85, 0.8), 0 0 20px rgba(255, 0, 85, 0.5);
+        }
+
+        /* Pulsing Status Dot */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.8; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .status-dot::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: inherit;
+            animation: pulse-ring 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+
+        /* Mirrored Webcam Canvas */
+        #webcam-canvas {
+            transform: scaleX(-1);
+        }
+
+        /* Custom Neon Button */
+        .btn-neon {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%);
+            border: 1px solid rgba(0, 243, 255, 0.6);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.25);
+            transition: all 0.25s ease;
+        }
+        .btn-neon:hover {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.3) 0%, rgba(168, 85, 247, 0.3) 100%);
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.55);
+            transform: translateY(-1px);
+        }
+        .btn-neon:active {
+            transform: translateY(1px);
+        }
+
+        /* Center Crosshair */
+        .hud-reticle {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 260px;
+            height: 260px;
+            border: 1px dashed rgba(0, 243, 255, 0.12);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 3;
+            transition: all 0.4s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 3D Three.js Canvas Container -->
+    <div id="three-container"></div>
+
+    <!-- Atmospheric Overlays -->
+    <div class="hud-grid-overlay"></div>
+    <div class="hud-vignette"></div>
+    <div id="hud-reticle" class="hud-reticle hidden md:block"></div>
+
+    <!-- Hidden Raw Video Element for MediaPipe -->
+    <video id="input-video" class="hidden" playsinline></video>
+
+    <!-- MAIN HUD INTERFACE OVERLAY -->
+    <div class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-3 sm:p-5 md:p-6">
+        
+        <!-- TOP BAR: System Header & Live Telemetry -->
+        <header class="flex flex-wrap items-start justify-between gap-3">
+            
+            <!-- Left: Title & System Status -->
+            <div id="panel-header" class="hud-panel relative rounded-lg px-4 py-3 pointer-events-auto max-w-md">
+                <div class="corner-bracket cb-tl"></div>
+                <div class="corner-bracket cb-tr"></div>
+                <div class="corner-bracket cb-bl"></div>
+                <div class="corner-bracket cb-br"></div>
+
+                <div class="flex items-center gap-3">
+                    <div class="relative w-3 h-3 rounded-full bg-cyan-400 status-dot" id="sys-status-dot"></div>
+                    <span class="font-mono-tech text-[11px] tracking-widest uppercase text-cyan-400" id="sys-status-text">
+                        TIZIM KUTISH REJIMIDA
+                    </span>
+                </div>
+                <h1 class="font-orbitron text-lg sm:text-xl md:text-2xl font-bold tracking-wider text-white mt-1 glow-cyan" id="main-title">
+                    NEBULA // KOSMOS OS
+                </h1>
+                <p class="text-xs text-slate-400 mt-0.5">
+                    3D Zarrachalar Koinoti — Neyro-Imo-ishora Interfeysi
+                </p>
+            </div>
+
+            <!-- Right: Telemetry Metrics -->
+            <div id="panel-telemetry" class="hud-panel relative rounded-lg px-4 py-3 pointer-events-auto flex items-center gap-4 sm:gap-6">
+                <div class="corner-bracket cb-tl"></div>
+                <div class="corner-bracket cb-tr"></div>
+                <div class="corner-bracket cb-bl"></div>
+                <div class="corner-bracket cb-br"></div>
+
+                <div>
+                    <div class="font-mono-tech text-[10px] text-slate-400 uppercase tracking-wider">ZARRACHALAR</div>
+                    <div class="font-mono-tech text-sm sm:text-base font-bold text-cyan-300" id="stat-particles">18,500</div>
+                </div>
+                <div class="h-7 w-px bg-cyan-500/20"></div>
+                <div>
+                    <div class="font-mono-tech text-[10px] text-slate-400 uppercase tracking-wider">MASSHTAB</div>
+                    <div class="font-mono-tech text-sm sm:text-base font-bold text-cyan-300" id="stat-scale">1.00x</div>
+                </div>
+                <div class="h-7 w-px bg-cyan-500/20 hidden sm:block"></div>
+                <div class="hidden sm:block">
+                    <div class="font-mono-tech text-[10px] text-slate-400 uppercase tracking-wider">BURCHAK (X/Y)</div>
+                    <div class="font-mono-tech text-sm sm:text-base font-bold text-purple-300" id="stat-rotation">0° / 0°</div>
+                </div>
+                <div class="h-7 w-px bg-cyan-500/20"></div>
+                <div>
+                    <div class="font-mono-tech text-[10px] text-slate-400 uppercase tracking-wider">FPS</div>
+                    <div class="font-mono-tech text-sm sm:text-base font-bold text-emerald-400" id="stat-fps">60</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- CENTER START OVERLAY (Shown before camera activation) -->
+        <div id="start-overlay" class="my-auto mx-auto pointer-events-auto max-w-lg w-full px-2">
+            <div class="hud-panel relative rounded-xl p-6 sm:p-8 text-center">
+                <div class="corner-bracket cb-tl"></div>
+                <div class="corner-bracket cb-tr"></div>
+                <div class="corner-bracket cb-bl"></div>
+                <div class="corner-bracket cb-br"></div>
+
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-cyan-500/10 border border-cyan-400/40 mb-4 shadow-[0_0_25px_rgba(0,243,255,0.3)]">
+                    <!-- Hand Scan SVG Icon -->
+                    <svg class="w-7 h-7 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11" />
+                    </svg>
+                </div>
+
+                <h2 class="font-orbitron text-xl sm:text-2xl font-bold text-white tracking-wide">
+                    KOINOTNI QO‘L BILAN BOSHQARING
+                </h2>
+                <p class="text-slate-300 text-xs sm:text-sm mt-2 leading-relaxed">
+                    Veb-kamerani yoqing va qo‘l harakatlari orqali 3D neon zarrachalar sharini real vaqt rejimida boshqaring.
+                </p>
+
+                <!-- Gesture Guide Pills -->
+                <div class="grid grid-cols-3 gap-2 sm:gap-3 mt-5 text-left">
+                    <div class="bg-black/50 border border-cyan-500/25 rounded-lg p-2.5">
+                        <div class="text-cyan-400 font-orbitron text-[11px] font-bold">🖐 OCHIQ KAFT</div>
+                        <div class="text-slate-400 text-[11px] mt-1">Shar kengayadi va yorqinlashadi</div>
+                    </div>
+                    <div class="bg-black/50 border border-pink-500/25 rounded-lg p-2.5">
+                        <div class="text-pink-400 font-orbitron text-[11px] font-bold">✊ MUSHT</div>
+                        <div class="text-slate-400 text-[11px] mt-1">Siqiladi va neon rangi o‘zgaradi</div>
+                    </div>
+                    <div class="bg-black/50 border border-purple-500/25 rounded-lg p-2.5">
+                        <div class="text-purple-400 font-orbitron text-[11px] font-bold">↔ HARAKAT</div>
+                        <div class="text-slate-400 text-[11px] mt-1">Koinot barcha tomonga aylanadi</div>
+                    </div>
+                </div>
+
+                <!-- Error / Status Notice Box -->
+                <div id="camera-alert" class="hidden mt-4 p-3 rounded-lg bg-rose-950/70 border border-rose-500/50 text-rose-200 text-xs text-left"></div>
+
+                <!-- Action Buttons -->
+                <div class="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3">
+                    <button id="btn-start-camera" class="btn-neon w-full sm:w-auto px-6 py-3.5 rounded-lg font-orbitron text-xs sm:text-sm font-bold tracking-wider text-cyan-200 flex items-center justify-center gap-2.5 cursor-pointer">
+                        <svg class="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        <span id="btn-start-text">KAMERANI YOQISH</span>
+                    </button>
+
+                    <button id="btn-demo-mode" class="w-full sm:w-auto px-5 py-3.5 rounded-lg font-mono-tech text-xs text-slate-300 bg-white/5 hover:bg-white/10 border border-white/15 transition cursor-pointer">
+                        SICHQONCHA / DEMO REJIM
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM BAR: Gesture Diagnostics & Webcam PiP Feed -->
+        <footer class="flex flex-col-reverse sm:flex-row items-stretch sm:items-end justify-between gap-3">
+            
+            <!-- Left: Active Gesture State & Controls -->
+            <div id="panel-gesture" class="hud-panel relative rounded-lg p-3.5 sm:p-4 pointer-events-auto flex-1 max-w-lg">
+                <div class="corner-bracket cb-tl"></div>
+                <div class="corner-bracket cb-tr"></div>
+                <div class="corner-bracket cb-bl"></div>
+                <div class="corner-bracket cb-br"></div>
+
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <span class="font-mono-tech text-[10px] uppercase tracking-widest text-slate-400">ANIQLANGAN IMO-ISHORA</span>
+                        <div class="font-orbitron text-base sm:text-lg font-bold text-cyan-300 mt-0.5 flex items-center gap-2" id="gesture-label">
+                            <span>KUTILMOQDA...</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <button id="btn-toggle-mode" class="hidden px-3 py-1.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 font-mono-tech text-[11px] text-cyan-200 transition cursor-pointer">
+                            KAMERA
+                        </button>
+                        <button id="btn-reset-view" class="px-3 py-1.5 rounded bg-white/5 hover:bg-white/15 border border-white/15 font-mono-tech text-[11px] text-slate-300 transition cursor-pointer" title="Markazga qaytarish">
+                            QAYTARISH
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Energy / Expansion Progress Bar -->
+                <div class="mt-3">
+                    <div class="flex justify-between font-mono-tech text-[10px] text-slate-400 mb-1">
+                        <span>ENERGIYA KENGAYISHI</span>
+                        <span id="openness-pct">50%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-900 rounded-full overflow-hidden border border-white/10">
+                        <div id="openness-bar" class="h-full bg-gradient-to-r from-cyan-400 via-purple-500 to-pink-500 transition-all duration-150" style="width: 50%"></div>
+                    </div>
+                </div>
+
+                <!-- Micro Legend -->
+                <div class="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 font-mono-tech text-[10px] text-slate-400">
+                    <span>[🖐 OCHISH]: Kattalashtirish</span>
+                    <span>[✊ MUSHT]: Siqish &amp; Rang o‘zgarishi</span>
+                    <span>[↔ SURISH]: 3D Aylantirish</span>
+                </div>
+            </div>
+
+            <!-- Right: Picture-in-Picture Webcam Skeletal Tracker -->
+            <div id="pip-container" class="hud-panel relative rounded-lg p-2 pointer-events-auto self-end w-44 sm:w-56 md:w-64">
+                <div class="corner-bracket cb-tl"></div>
+                <div class="corner-bracket cb-tr"></div>
+                <div class="corner-bracket cb-bl"></div>
+                <div class="corner-bracket cb-br"></div>
+
+                <div class="flex items-center justify-between px-1 pb-1.5">
+                    <span class="font-mono-tech text-[10px] text-cyan-300 tracking-wider flex items-center gap-1.5">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" id="cam-rec-dot"></span>
+                        OPTIK SENSOR
+                    </span>
+                    <span class="font-mono-tech text-[9px] text-slate-400" id="hand-confidence">QO‘L: YO‘Q</span>
+                </div>
+
+                <div class="relative w-full aspect-video bg-black/90 rounded overflow-hidden border border-cyan-500/20">
+                    <canvas id="webcam-canvas" class="w-full h-full object-cover"></canvas>
+                    <div id="pip-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-2">
+                        <span class="font-mono-tech text-[10px] text-slate-500 uppercase">Kamera faol emas</span>
+                    </div>
+                </div>
+            </div>
+
+        </footer>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * NEBULA // KOSMOS OS - 3D Neon Particle Universe & MediaPipe Hand Controller
+         * ============================================================================
+         */
+
+        // --- GLOBAL APPLICATION STATE ---
+        const state = {
+            mode: 'idle', // 'idle' | 'camera' | 'demo'
+            handDetected: false,
+            gesture: 'NEUTRAL', // 'OPEN' | 'FIST' | 'NEUTRAL'
+            targetScale: 1.0,
+            currentScale: 1.0,
+            targetColorMix: 0.0, // 0.0 = Cyan/Violet (Open/Normal), 1.0 = Crimson/Gold/Magenta (Fist)
+            currentColorMix: 0.0,
+            targetRotX: 0.0,
+            targetRotY: 0.0,
+            currentRotX: 0.0,
+            currentRotY: 0.0,
+            autoSpinSpeed: 0.0025,
+            opennessRatio: 0.5,
+            isMouseDown: false,
+            lastMouseX: 0,
+            lastMouseY: 0
+        };
+
+        // --- DOM ELEMENTS ---
+        const dom = {
+            threeContainer: document.getElementById('three-container'),
+            videoElement: document.getElementById('input-video'),
+            webcamCanvas: document.getElementById('webcam-canvas'),
+            webcamCtx: document.getElementById('webcam-canvas').getContext('2d'),
+            pipPlaceholder: document.getElementById('pip-placeholder'),
+            startOverlay: document.getElementById('start-overlay'),
+            btnStartCamera: document.getElementById('btn-start-camera'),
+            btnStartText: document.getElementById('btn-start-text'),
+            btnDemoMode: document.getElementById('btn-demo-mode'),
+            btnToggleMode: document.getElementById('btn-toggle-mode'),
+            btnResetView: document.getElementById('btn-reset-view'),
+            cameraAlert: document.getElementById('camera-alert'),
+            sysStatusDot: document.getElementById('sys-status-dot'),
+            sysStatusText: document.getElementById('sys-status-text'),
+            mainTitle: document.getElementById('main-title'),
+            statScale: document.getElementById('stat-scale'),
+            statRotation: document.getElementById('stat-rotation'),
+            statFps: document.getElementById('stat-fps'),
+            gestureLabel: document.getElementById('gesture-label'),
+            opennessPct: document.getElementById('openness-pct'),
+            opennessBar: document.getElementById('openness-bar'),
+            handConfidence: document.getElementById('hand-confidence'),
+            hudPanels: document.querySelectorAll('.hud-panel'),
+            hudReticle: document.getElementById('hud-reticle')
+        };
+
+        // ============================================================================
+        // 1. THREE.JS 3D NEON PARTICLE UNIVERSE SETUP
+        // ============================================================================
+        let scene, camera, renderer;
+        let universeGroup, mainSpherePoints, innerCorePoints, outerRingsGroup, backgroundStars;
+        let sphereGeometry, sphereMaterial;
+        
+        // Particle counts
+        const SPHERE_PARTICLE_COUNT = 12000;
+        const CORE_PARTICLE_COUNT = 3000;
+        const STAR_PARTICLE_COUNT = 3500;
+
+        // Store original positions & dual neon palettes for smooth shader-like CPU interpolation
+        let basePositions, currentPositions, particleColors, randomSeeds;
+        
+        // Palette A (Calm / Open Hand): Electric Cyan -> Deep Neon Violet
+        const colorA1 = new THREE.Color(0x00f3ff); // Neon Cyan
+        const colorA2 = new THREE.Color(0x8b5cf6); // Neon Purple
+        const colorA3 = new THREE.Color(0x38bdf8); // Sky Plasma
+
+        // Palette B (Fist / Compressed Energy): Intense Crimson -> Magenta -> Solar Gold
+        const colorB1 = new THREE.Color(0xff0055); // Neon Crimson
+        const colorB2 = new THREE.Color(0xffaa00); // Solar Gold
+        const colorB3 = new THREE.Color(0xd946ef); // Hot Magenta
+
+        /**
+         * Generates a glowing radial gradient sprite texture on an offscreen canvas
+         */
+        function createGlowParticleTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+
+            const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+            gradient.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+            gradient.addColorStop(0.25, 'rgba(255, 255, 255, 0.85)');
+            gradient.addColorStop(0.55, 'rgba(255, 255, 255, 0.25)');
+            gradient.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, 64, 64);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            return texture;
+        }
+
+        /**
+         * Initializes the Three.js scene, camera, renderer, and 3D particle universe
+         */
+        function initThreeJS() {
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x000000, 0.012);
+
+            camera = new THREE.PerspectiveCamera(
+                60,
+                window.innerWidth / window.innerHeight,
+                0.1,
+                1000
+            );
+            camera.position.z = 28;
+
+            renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                alpha: false,
+                powerPreference: 'high-performance'
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setClearColor(0x000000, 1);
+            dom.threeContainer.appendChild(renderer.domElement);
+
+            const particleSprite = createGlowParticleTexture();
+
+            // Main container for interactive rotation & scaling
+            universeGroup = new THREE.Group();
+            scene.add(universeGroup);
+
+            // --- A. PRIMARY NEON PARTICLE SPHERE (Fibonacci + Volumetric Nebula Shell) ---
+            sphereGeometry = new THREE.BufferGeometry();
+            basePositions = new Float32Array(SPHERE_PARTICLE_COUNT * 3);
+            currentPositions = new Float32Array(SPHERE_PARTICLE_COUNT * 3);
+            particleColors = new Float32Array(SPHERE_PARTICLE_COUNT * 3);
+            randomSeeds = new Float32Array(SPHERE_PARTICLE_COUNT);
+
+            const radius = 9.0;
+            const goldenRatio = (1 + Math.sqrt(5)) / 2;
+
+            for (let i = 0; i < SPHERE_PARTICLE_COUNT; i++) {
+                // Fibonacci sphere distribution with organic volumetric noise
+                const theta = (2 * Math.PI * i) / goldenRatio;
+                const phi = Math.acos(1 - (2 * (i + 0.5)) / SPHERE_PARTICLE_COUNT);
+
+                // Create multi-layered shell + spiral filaments
+                const shellVariation = (Math.random() - 0.5) * 2.2;
+                const wave = Math.sin(phi * 6 + theta * 3) * 0.45;
+                const r = radius + shellVariation + wave;
+
+                const x = r * Math.sin(phi) * Math.cos(theta);
+                const y = r * Math.sin(phi) * Math.sin(theta);
+                const z = r * Math.cos(phi);
+
+                const idx = i * 3;
+                basePositions[idx] = x;
+                basePositions[idx + 1] = y;
+                basePositions[idx + 2] = z;
+
+                currentPositions[idx] = x;
+                currentPositions[idx + 1] = y;
+                currentPositions[idx + 2] = z;
+
+                randomSeeds[i] = Math.random() * Math.PI * 2;
+
+                // Initial color blend
+                const mixFactor = (Math.sin(phi * 3) + 1) * 0.5;
+                const c = colorA1.clone().lerp(colorA2, mixFactor);
+                particleColors[idx] = c.r;
+                particleColors[idx + 1] = c.g;
+                particleColors[idx + 2] = c.b;
+            }
+
+            sphereGeometry.setAttribute('position', new THREE.BufferAttribute(currentPositions, 3));
+            sphereGeometry.setAttribute('color', new THREE.BufferAttribute(particleColors, 3));
+
+            sphereMaterial = new THREE.PointsMaterial({
+                size: 0.36,
+                map: particleSprite,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.92,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            mainSpherePoints = new THREE.Points(sphereGeometry, sphereMaterial);
+            universeGroup.add(mainSpherePoints);
+
+            // --- B. INNER PLASMA ENERGY CORE ---
+            const coreGeo = new THREE.BufferGeometry();
+            const corePos = new Float32Array(CORE_PARTICLE_COUNT * 3);
+            const coreCol = new Float32Array(CORE_PARTICLE_COUNT * 3);
+
+            for (let i = 0; i < CORE_PARTICLE_COUNT; i++) {
+                const u = Math.random();
+                const v = Math.random();
+                const theta = u * 2.0 * Math.PI;
+                const phi = Math.acos(2.0 * v - 1.0);
+                const r = Math.cbrt(Math.random()) * 4.2;
+
+                const idx = i * 3;
+                corePos[idx] = r * Math.sin(phi) * Math.cos(theta);
+                corePos[idx + 1] = r * Math.sin(phi) * Math.sin(theta);
+                corePos[idx + 2] = r * Math.cos(phi);
+
+                const c = colorA3.clone().lerp(new THREE.Color(0xffffff), Math.random() * 0.5);
+                coreCol[idx] = c.r;
+                coreCol[idx + 1] = c.g;
+                coreCol[idx + 2] = c.b;
+            }
+
+            coreGeo.setAttribute('position', new THREE.BufferAttribute(corePos, 3));
+            coreGeo.setAttribute('color', new THREE.BufferAttribute(coreCol, 3));
+
+            const coreMat = new THREE.PointsMaterial({
+                size: 0.42,
+                map: particleSprite,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.75,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            innerCorePoints = new THREE.Points(coreGeo, coreMat);
+            universeGroup.add(innerCorePoints);
+
+            // --- C. ORBITAL ENERGY RINGS (Gyroscopic HUD Rings) ---
+            outerRingsGroup = new THREE.Group();
+            universeGroup.add(outerRingsGroup);
+
+            const createOrbitalRing = (ringRadius, tubeRadius, colorHex, tiltX, tiltY) => {
+                const ringGeo = new THREE.TorusGeometry(ringRadius, tubeRadius, 8, 128);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: colorHex,
+                    transparent: true,
+                    opacity: 0.28,
+                    blending: THREE.AdditiveBlending
+                });
+                const mesh = new THREE.Mesh(ringGeo, ringMat);
+                mesh.rotation.x = tiltX;
+                mesh.rotation.y = tiltY;
+                outerRingsGroup.add(mesh);
+                return mesh;
+            };
+
+            createOrbitalRing(12.2, 0.03, 0x00f3ff, Math.PI / 2.4, 0.2);
+            createOrbitalRing(13.6, 0.025, 0xa855f7, -Math.PI / 3.1, -0.35);
+
+            // --- D. DEEP SPACE STARFIELD ---
+            const starGeo = new THREE.BufferGeometry();
+            const starPos = new Float32Array(STAR_PARTICLE_COUNT * 3);
+            const starCol = new Float32Array(STAR_PARTICLE_COUNT * 3);
+
+            for (let i = 0; i < STAR_PARTICLE_COUNT; i++) {
+                const idx = i * 3;
+                const r = 45 + Math.random() * 140;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+
+                starPos[idx] = r * Math.sin(phi) * Math.cos(theta);
+                starPos[idx + 1] = r * Math.sin(phi) * Math.sin(theta);
+                starPos[idx + 2] = r * Math.cos(phi);
+
+                const brightness = 0.4 + Math.random() * 0.6;
+                const tint = Math.random() > 0.7 ? colorA1 : (Math.random() > 0.5 ? colorA2 : new THREE.Color(0xffffff));
+                starCol[idx] = tint.r * brightness;
+                starCol[idx + 1] = tint.g * brightness;
+                starCol[idx + 2] = tint.b * brightness;
+            }
+
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+
+            const starMat = new THREE.PointsMaterial({
+                size: 0.55,
+                map: particleSprite,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+
+            backgroundStars = new THREE.Points(starGeo, starMat);
+            scene.add(backgroundStars);
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // ============================================================================
+        // 2. MEDIAPIPE HANDS GESTURE RECOGNITION ENGINE
+        // ============================================================================
+        let handsInstance = null;
+        let cameraUtilsInstance = null;
+
+        /**
+         * Calculates 3D Euclidean distance between two MediaPipe landmarks
+         */
+        function getLandmarkDistance(a, b) {
+            const dx = a.x - b.x;
+            const dy = a.y - b.y;
+            const dz = (a.z || 0) - (b.z || 0);
+            return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+
+        /**
+         * Analyzes 21 hand landmarks to determine:
+         * 1) Open hand vs Fist vs Neutral
+         * 2) Palm center coordinates for 3D rotation
+         */
+        function analyzeHandLandmarks(landmarks) {
+            const wrist = landmarks[0];
+            const indexMcp = landmarks[5];
+            const middleMcp = landmarks[9];
+            const pinkyMcp = landmarks[17];
+
+            // Reference palm size (distance from wrist to middle finger knuckle)
+            const palmSize = Math.max(getLandmarkDistance(wrist, middleMcp), 0.05);
+
+            // Fingertip indices: Index(8), Middle(12), Ring(16), Pinky(20), Thumb(4)
+            const fingerTips = [8, 12, 16, 20];
+            let totalTipDist = 0;
+
+            for (const tipIdx of fingerTips) {
+                totalTipDist += getLandmarkDistance(wrist, landmarks[tipIdx]);
+            }
+            // Add thumb spread distance from pinky base
+            const thumbSpread = getLandmarkDistance(landmarks[4], pinkyMcp);
+            const avgExtension = (totalTipDist / 4 + thumbSpread * 0.5) / palmSize;
+
+            // Normalize openness between 0 (tight fist) and 1 (wide open palm)
+            // Typically: fist ~ 0.95 - 1.25, open hand ~ 1.85 - 2.45
+            const rawRatio = (avgExtension - 1.05) / (2.05 - 1.05);
+            const clampedRatio = Math.max(0, Math.min(1, rawRatio));
+            state.opennessRatio = clampedRatio;
+
+            // Determine discrete gesture state with hysteresis
+            if (clampedRatio < 0.28) {
+                // FIST: Shrink tightly & shift color palette to Crimson/Gold/Magenta
+                state.gesture = 'FIST';
+                state.targetScale = 0.42;
+                state.targetColorMix = 1.0;
+            } else if (clampedRatio > 0.62) {
+                // OPEN HAND: Expand sphere smoothly & restore Cyan/Violet palette
+                state.gesture = 'OPEN';
+                state.targetScale = 1.15 + (clampedRatio - 0.62) * 1.45; // Up to ~1.70x
+                state.targetColorMix = 0.0;
+            } else {
+                // NEUTRAL / TRANSITION
+                state.gesture = 'NEUTRAL';
+                state.targetScale = 0.75 + clampedRatio * 0.65;
+                state.targetColorMix = Math.max(0, (0.5 - clampedRatio) * 1.5);
+            }
+
+            // Calculate Palm Center (average of wrist, index MCP, pinky MCP)
+            const palmX = (wrist.x + indexMcp.x + pinkyMcp.x) / 3;
+            const palmY = (wrist.y + indexMcp.y + pinkyMcp.y) / 3;
+
+            // Mirror X because webcam feed is mirrored horizontally for natural user experience
+            const mirroredX = 1.0 - palmX;
+
+            // Map [0..1] screen coords to rotation angles [-PI .. +PI]
+            state.targetRotY = (mirroredX - 0.5) * Math.PI * 2.2;
+            state.targetRotX = (palmY - 0.5) * Math.PI * 1.6;
+        }
+
+        /**
+         * Callback triggered by MediaPipe Hands on every processed video frame
+         */
+        function onHandsResults(results) {
+            const canvas = dom.webcamCanvas;
+            const ctx = dom.webcamCtx;
+
+            if (canvas.width !== dom.videoElement.videoWidth && dom.videoElement.videoWidth > 0) {
+                canvas.width = dom.videoElement.videoWidth;
+                canvas.height = dom.videoElement.videoHeight;
+            }
+
+            ctx.save();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw camera frame
+            if (results.image) {
+                ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
+            }
+
+            // Darken feed slightly for cyberpunk HUD aesthetic
+            ctx.fillStyle = 'rgba(2, 8, 18, 0.35)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                state.handDetected = true;
+                const landmarks = results.multiHandLandmarks[0];
+
+                // Analyze gesture & position
+                analyzeHandLandmarks(landmarks);
+
+                // Choose skeleton color based on gesture
+                const isFist = state.gesture === 'FIST';
+                const connectorColor = isFist ? '#ff0055' : '#00f3ff';
+                const landmarkColor = isFist ? '#ffaa00' : '#a855f7';
+
+                // Draw futuristic skeletal hand overlay
+                if (typeof drawConnectors === 'function') {
+                    drawConnectors(ctx, landmarks, HAND_CONNECTIONS, {
+                        color: connectorColor,
+                        lineWidth: 2.5
+                    });
+                }
+                if (typeof drawLandmarks === 'function') {
+                    drawLandmarks(ctx, landmarks, {
+                        color: landmarkColor,
+                        lineWidth: 1,
+                        radius: 3
+                    });
+                }
+
+                dom.handConfidence.textContent = 'QO‘L: ANIQLANDI';
+                dom.handConfidence.className = 'font-mono-tech text-[9px] text-emerald-400';
+            } else {
+                state.handDetected = false;
+                state.gesture = 'NEUTRAL';
+                state.targetScale = 1.0;
+                state.targetColorMix = 0.0;
+                state.opennessRatio = 0.5;
+
+                dom.handConfidence.textContent = 'QO‘L: QIDIRILMOQDA';
+                dom.handConfidence.className = 'font-mono-tech text-[9px] text-amber-400';
+            }
+
+            ctx.restore();
+            updateHUDInterface();
+        }
+
+        /**
+         * Starts Webcam & MediaPipe Hands Pipeline
+         */
+        async function startCameraMode() {
+            dom.cameraAlert.classList.add('hidden');
+            dom.btnStartText.textContent = 'YUKLANMOQDA...';
+            dom.btnStartCamera.disabled = true;
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Brauzer veb-kamerani qo‘llab-quvvatlamaydi.');
+                }
+
+                if (!handsInstance) {
+                    handsInstance = new Hands({
+                        locateFile: (file) => {
+                            return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+                        }
+                    });
+
+                    handsInstance.setOptions({
+                        maxNumHands: 1,
+                        modelComplexity: 1,
+                        minDetectionConfidence: 0.65,
+                        minTrackingConfidence: 0.6
+                    });
+
+                    handsInstance.onResults(onHandsResults);
+                }
+
+                cameraUtilsInstance = new Camera(dom.videoElement, {
+                    onFrame: async () => {
+                        if (state.mode === 'camera' && handsInstance) {
+                            await handsInstance.send({ image: dom.videoElement });
+                        }
+                    },
+                    width: 640,
+                    height: 480
+                });
+
+                await cameraUtilsInstance.start();
+
+                // Update UI to active camera state
+                state.mode = 'camera';
+                dom.startOverlay.classList.add('hidden');
+                dom.pipPlaceholder.classList.add('hidden');
+                dom.btnToggleMode.classList.remove('hidden');
+                dom.btnToggleMode.textContent = 'DEMO REJIM';
+
+                dom.sysStatusText.textContent = 'NEYRO-SENSOR FAOL // JONLI';
+                dom.sysStatusText.className = 'font-mono-tech text-[11px] tracking-widest uppercase text-emerald-400';
+                dom.sysStatusDot.className = 'relative w-3 h-3 rounded-full bg-emerald-400 status-dot';
+
+            } catch (err) {
+                console.error('Camera initialization error:', err);
+                dom.btnStartText.textContent = 'KAMERANI YOQISH';
+                dom.btnStartCamera.disabled = false;
+                dom.cameraAlert.textContent = `Kamera xatosi: ${err.message || 'Ruxsat berilmadi'}. "Sichqoncha / Demo Rejim" orqali davom etishingiz mumkin.`;
+                dom.cameraAlert.classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Fallback Interactive Mouse / Touch Demo Mode
+         */
+        function startDemoMode() {
+            state.mode = 'demo';
+            dom.startOverlay.classList.add('hidden');
+            dom.btnToggleMode.classList.remove('hidden');
+            dom.btnToggleMode.textContent = 'KAMERANI YOQISH';
+
+            dom.pipPlaceholder.innerHTML = `
+                <span class="font-mono-tech text-[10px] text-cyan-300">DEMO REJIM FAOL</span>
+                <span class="font-mono-tech text-[9px] text-slate-400 mt-1">Sichqonchani bosing: Musht</span>
+            `;
+
+            dom.sysStatusText.textContent = 'SIMULYATSIYA REJIMI // FAOL';
+            dom.sysStatusText.className = 'font-mono-tech text-[11px] tracking-widest uppercase text-cyan-400';
+            dom.sysStatusDot.className = 'relative w-3 h-3 rounded-full bg-cyan-400 status-dot';
+            dom.handConfidence.textContent = 'SIMULYATSIYA';
+        }
+
+        // ============================================================================
+        // 3. HUD UI TELEMETRY & VISUAL FEEDBACK UPDATER
+        // ============================================================================
+        function updateHUDInterface() {
+            const isFist = state.gesture === 'FIST';
+
+            // Toggle crimson alert styling across HUD panels when Fist is active
+            dom.hudPanels.forEach(panel => {
+                if (isFist) {
+                    panel.classList.add('fist-mode');
+                } else {
+                    panel.classList.remove('fist-mode');
+                }
+            });
+
+            if (isFist) {
+                dom.mainTitle.classList.remove('glow-cyan');
+                dom.mainTitle.classList.add('glow-crimson');
+                dom.gestureLabel.innerHTML = `<span class="text-rose-400">✊ MUSHT — ENERGIYA SIQILISHI</span>`;
+                dom.hudReticle.style.borderColor = 'rgba(255, 0, 85, 0.35)';
+                dom.hudReticle.style.transform = 'translate(-50%, -50%) scale(0.75)';
+            } else if (state.gesture === 'OPEN') {
+                dom.mainTitle.classList.remove('glow-crimson');
+                dom.mainTitle.classList.add('glow-cyan');
+                dom.gestureLabel.innerHTML = `<span class="text-cyan-300">🖐 OCHIQ KAFT — KOINOT KENGAYISHI</span>`;
+                dom.hudReticle.style.borderColor = 'rgba(0, 243, 255, 0.3)';
+                dom.hudReticle.style.transform = 'translate(-50%, -50%) scale(1.2)';
+            } else {
+                dom.mainTitle.classList.remove('glow-crimson');
+                dom.mainTitle.classList.add('glow-cyan');
+                const labelTxt = state.mode === 'demo'
+                    ? '🖱 SICHQONCHA BOSHQARUVI'
+                    : (state.handDetected ? '✋ NEYTRAL HOLAT' : '🔍 QO‘L KUTILMOQDA...');
+                dom.gestureLabel.innerHTML = `<span class="text-purple-300">${labelTxt}</span>`;
+                dom.hudReticle.style.borderColor = 'rgba(0, 243, 255, 0.14)';
+                dom.hudReticle.style.transform = 'translate(-50%, -50%) scale(1.0)';
+            }
+
+            // Update Energy Bar
+            const pct = Math.round(state.opennessRatio * 100);
+            dom.opennessPct.textContent = `${pct}%`;
+            dom.opennessBar.style.width = `${pct}%`;
+        }
+
+        // ============================================================================
+        // 4. INTERACTIVE MOUSE / TOUCH CONTROLS (Works in Demo & alongside Camera)
+        // ============================================================================
+        function setupPointerEvents() {
+            const onPointerMove = (clientX, clientY) => {
+                if (state.mode !== 'demo') return;
+                const nx = clientX / window.innerWidth;
+                const ny = clientY / window.innerHeight;
+                state.targetRotY = (nx - 0.5) * Math.PI * 2.2;
+                state.targetRotX = (ny - 0.5) * Math.PI * 1.6;
+            };
+
+            window.addEventListener('mousemove', (e) => {
+                onPointerMove(e.clientX, e.clientY);
+            });
+
+            window.addEventListener('mousedown', () => {
+                if (state.mode !== 'demo') return;
+                state.isMouseDown = true;
+                state.gesture = 'FIST';
+                state.targetScale = 0.42;
+                state.targetColorMix = 1.0;
+                state.opennessRatio = 0.12;
+                updateHUDInterface();
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (state.mode !== 'demo') return;
+                state.isMouseDown = false;
+                state.gesture = 'OPEN';
+                state.targetScale = 1.35;
+                state.targetColorMix = 0.0;
+                state.opennessRatio = 0.85;
+                updateHUDInterface();
+            });
+
+            window.addEventListener('wheel', (e) => {
+                if (state.mode !== 'demo') return;
+                state.targetScale = Math.max(0.4, Math.min(2.0, state.targetScale - e.deltaY * 0.001));
+                state.opennessRatio = Math.max(0, Math.min(1, (state.targetScale - 0.4) / 1.4));
+                state.gesture = state.targetScale < 0.65 ? 'FIST' : 'OPEN';
+                state.targetColorMix = state.targetScale < 0.65 ? 1.0 : 0.0;
+                updateHUDInterface();
+            }, { passive: true });
+
+            // Touch support for Demo Mode
+            window.addEventListener('touchmove', (e) => {
+                if (state.mode !== 'demo' || e.touches.length === 0) return;
+                onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+
+            window.addEventListener('touchstart', (e) => {
+                if (state.mode !== 'demo') return;
+                if (e.touches.length >= 2) {
+                    // Two-finger touch = Fist compression
+                    state.gesture = 'FIST';
+                    state.targetScale = 0.42;
+                    state.targetColorMix = 1.0;
+                    state.opennessRatio = 0.12;
+                } else {
+                    state.gesture = 'OPEN';
+                    state.targetScale = 1.35;
+                    state.targetColorMix = 0.0;
+                    state.opennessRatio = 0.85;
+                }
+                updateHUDInterface();
+            }, { passive: true });
+        }
+
+        // ============================================================================
+        // 5. MAIN ANIMATION LOOP & REAL-TIME PARTICLE MORPHING
+        // ============================================================================
+        let clock = new THREE.Clock();
+        let frameCount = 0;
+        let lastFpsTime = performance.now();
+        const tempColorA = new THREE.Color();
+        const tempColorB = new THREE.Color();
+        const finalColor = new THREE.Color();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const elapsedTime = clock.getElapsedTime();
+
+            // Smoothly interpolate scale, color mix, and rotation angles
+            const lerpFactor = 0.085;
+            state.currentScale += (state.targetScale - state.currentScale) * lerpFactor;
+            state.currentColorMix += (state.targetColorMix - state.currentColorMix) * 0.075;
+            state.currentRotX += (state.targetRotX - state.currentRotX) * lerpFactor;
+            state.currentRotY += (state.targetRotY - state.currentRotY) * lerpFactor;
+
+            // Apply scale to the 3D universe group
+            universeGroup.scale.setScalar(state.currentScale);
+
+            // Apply hand-driven rotation + continuous gentle cosmic drift
+            const ambientSpin = elapsedTime * 0.18;
+            universeGroup.rotation.x = state.currentRotX;
+            universeGroup.rotation.y = state.currentRotY + ambientSpin;
+
+            // Counter-rotate inner core and rings for rich 3D depth
+            if (innerCorePoints) {
+                innerCorePoints.rotation.y = -ambientSpin * 1.8;
+                innerCorePoints.rotation.z = ambientSpin * 0.9;
+            }
+            if (outerRingsGroup) {
+                outerRingsGroup.children[0].rotation.z = elapsedTime * 0.35;
+                outerRingsGroup.children[1].rotation.z = -elapsedTime * 0.25;
+                // Shift ring colors smoothly
+                const ringColor = colorA1.clone().lerp(colorB1, state.currentColorMix);
+                outerRingsGroup.children[0].material.color.copy(ringColor);
+            }
+
+            // Slow background star parallax
+            if (backgroundStars) {
+                backgroundStars.rotation.y = state.currentRotY * 0.15 + elapsedTime * 0.015;
+                backgroundStars.rotation.x = state.currentRotX * 0.15;
+            }
+
+            // Dynamic Particle Wave & Color Shift Update
+            const posAttr = sphereGeometry.attributes.position;
+            const colAttr = sphereGeometry.attributes.color;
+            const positions = posAttr.array;
+            const colors = colAttr.array;
+
+            const pulseStrength = 0.18 + state.currentColorMix * 0.25; // Stronger vibration when compressed into a fist
+            const pulseFreq = 2.2 + state.currentColorMix * 3.5;
+
+            for (let i = 0; i < SPHERE_PARTICLE_COUNT; i++) {
+                const idx = i * 3;
+                const bx = basePositions[idx];
+                const by = basePositions[idx + 1];
+                const bz = basePositions[idx + 2];
+                const seed = randomSeeds[i];
+
+                // Organic breathing wave on each particle
+                const displacement = 1.0 + Math.sin(elapsedTime * pulseFreq + seed) * (pulseStrength * 0.15);
+                positions[idx] = bx * displacement;
+                positions[idx + 1] = by * displacement;
+                positions[idx + 2] = bz * displacement;
+
+                // Blend particle color between Palette A (Cyan/Purple) and Palette B (Crimson/Gold)
+                const gradientFactor = (Math.sin(seed + elapsedTime * 0.8) + 1) * 0.5;
+                tempColorA.copy(colorA1).lerp(colorA2, gradientFactor);
+                tempColorB.copy(colorB1).lerp(colorB2, gradientFactor);
+                finalColor.copy(tempColorA).lerp(tempColorB, state.currentColorMix);
+
+                colors[idx] = finalColor.r;
+                colors[idx + 1] = finalColor.g;
+                colors[idx + 2] = finalColor.b;
+            }
+
+            posAttr.needsUpdate = true;
+            colAttr.needsUpdate = true;
+
+            // Adjust particle point size slightly with energy state
+            sphereMaterial.size = 0.34 + state.currentColorMix * 0.14;
+
+            // Update Telemetry Readouts every ~10 frames for crisp performance
+            frameCount++;
+            const now = performance.now();
+            if (now - lastFpsTime >= 350) {
+                const fps = Math.round((frameCount * 1000) / (now - lastFpsTime));
+                dom.statFps.textContent = fps;
+                frameCount = 0;
+                lastFpsTime = now;
+
+                dom.statScale.textContent = `${state.currentScale.toFixed(2)}x`;
+                const degX = Math.round(THREE.MathUtils.radToDeg(state.currentRotX));
+                const degY = Math.round(THREE.MathUtils.radToDeg(state.currentRotY));
+                dom.statRotation.textContent = `${degX}° / ${degY}°`;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        // ============================================================================
+        // 6. EVENT LISTENERS & INITIALIZATION
+        // ============================================================================
+        dom.btnStartCamera.addEventListener('click', startCameraMode);
+        dom.btnDemoMode.addEventListener('click', startDemoMode);
+
+        dom.btnToggleMode.addEventListener('click', () => {
+            if (state.mode === 'camera') {
+                startDemoMode();
+            } else {
+                startCameraMode();
+            }
+        });
+
+        dom.btnResetView.addEventListener('click', () => {
+            state.targetScale = 1.0;
+            state.targetColorMix = 0.0;
+            state.targetRotX = 0.0;
+            state.targetRotY = 0.0;
+            state.gesture = 'NEUTRAL';
+            state.opennessRatio = 0.5;
+            updateHUDInterface();
+        });
+
+        window.onload = function () {
+            initThreeJS();
+            setupPointerEvents();
+            animate();
+        };
+    </script>
+</body>
+</html>
