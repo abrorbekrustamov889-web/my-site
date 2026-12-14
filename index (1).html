@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>LIFE AI — Shaxsiy yordamchi</title>
+<style>
+:root{
+  --bg:#ffffff;
+  --surface:#f8fafc;
+  --line:#e2e8f0;
+  --ink:#0f172a;
+  --muted:#475569;
+  --teal:#0f766e;
+  --teal-dark:#115e59;
+  --blue:#1d4ed8;
+  --danger:#dc2626;
+  --shadow:0 12px 32px #0f172a0b;
+}
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  min-height:100%;
+  background:#f1f5f9;
+  color:var(--ink);
+  font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{
+  width:100%;
+  max-width:480px;
+  min-height:100dvh;
+  margin:auto;
+  background:var(--bg);
+  position:relative;
+  padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom));
+  box-shadow:0 0 50px #0f172a0d;
+}
+.top{
+  padding:18px 20px 10px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.brand{font-weight:850;font-size:21px;letter-spacing:-.7px}
+.brand span{color:var(--teal)}
+.date{font-size:12px;color:var(--muted);margin-top:2px}
+.avatar{
+  width:40px;
+  height:40px;
+  border-radius:14px;
+  background:#ecfdf5;
+  color:var(--teal);
+  display:grid;
+  place-items:center;
+  font-weight:800;
+  border:1px solid #ccfbf1;
+}
+.page{display:none;padding:12px 18px 24px}
+.page.active{display:block}
+.eyebrow{color:var(--teal);font-size:11px;text-transform:uppercase;letter-spacing:1.1px;font-weight:800}
+.heading{font-size:25px;letter-spacing:-.8px;margin:4px 0 14px}
+.muted{color:var(--muted)}
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:19px;
+  padding:16px;
+  margin:12px 0;
+  box-shadow:var(--shadow);
+}
+.hero{background:linear-gradient(135deg,#f0fdfa,#eff6ff);border-color:#ccfbf1}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.stat{font-size:27px;font-weight:850;letter-spacing:-1px}
+.progress{height:8px;background:#e2e8f0;border-radius:20px;overflow:hidden;margin:12px 0 4px}
+.progress>i{
+  display:block;
+  height:100%;
+  width:0;
+  background:linear-gradient(90deg,var(--teal),#14b8a6);
+  border-radius:20px;
+  transition:width .25s;
+}
+.btn{
+  border:0;
+  border-radius:13px;
+  padding:12px 15px;
+  font-weight:750;
+  background:var(--teal);
+  color:#ffffff;
+  transition:background .15s,transform .1s;
+}
+.btn:hover{background:var(--teal-dark)}
+.btn:active{transform:scale(.99)}
+.btn.secondary{background:#e2e8f0;color:var(--ink)}
+.btn.secondary:hover{background:#cbd5e1}
+.btn.blue{background:var(--blue)}
+.btn.danger{background:var(--danger)}
+.btn.small{padding:8px 10px;font-size:12px;border-radius:10px}
+.iconbtn{
+  border:1px solid var(--line);
+  background:#fff;
+  color:var(--muted);
+  border-radius:10px;
+  padding:7px 9px;
+}
+.field{
+  width:100%;
+  border:1px solid var(--line);
+  background:#fff;
+  border-radius:12px;
+  padding:12px;
+  color:var(--ink);
+  outline:none;
+}
+.field:focus{border-color:#5eead4;box-shadow:0 0 0 3px #ccfbf1}
+.formrow{display:flex;gap:8px;margin:10px 0}
+.formrow>*{min-width:0}
+.task,.shopitem,.reminder{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:12px 0;
+  border-bottom:1px solid var(--line);
+}
+.task:last-child,.shopitem:last-child,.reminder:last-child{border:0}
+.check{width:21px;height:21px;accent-color:var(--teal);flex-shrink:0}
+.done .tasktitle,.purchased .shopname{text-decoration:line-through;color:#94a3b8}
+.tasktitle,.shopname{font-weight:700}
+.subline{font-size:12px;color:var(--muted);margin-top:2px}
+.tag{
+  font-size:10px;
+  padding:4px 8px;
+  border-radius:20px;
+  background:#e0f2fe;
+  color:#075985;
+  font-weight:750;
+  white-space:nowrap;
+}
+.tag.green{background:#dcfce7;color:#166534}
+.tag.amber{background:#fef3c7;color:#92400e}
+.micwrap{display:grid;place-items:center;padding:20px 0 12px}
+.mic{
+  width:116px;
+  height:116px;
+  border:0;
+  border-radius:50%;
+  background:linear-gradient(145deg,#0f766e,#0d9488);
+  color:#fff;
+  font-size:36px;
+  box-shadow:0 12px 32px #0f766e44;
+  position:relative;
+}
+.mic.recording{background:linear-gradient(145deg,#dc2626,#f97316);animation:pulse 1.2s infinite}
+.mic:after{content:"";position:absolute;inset:-9px;border:1px solid #99f6e4;border-radius:50%}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.wave{height:25px;display:flex;align-items:center;justify-content:center;gap:3px}
+.wave i{width:3px;height:7px;background:#0f766e;border-radius:4px}
+.recording+.wave i{animation:wave .55s infinite alternate}
+.wave i:nth-child(2n){animation-delay:.2s}
+.wave i:nth-child(3n){animation-delay:.35s}
+@keyframes wave{to{height:22px}}
+.bottom{
+  position:fixed;
+  z-index:5;
+  bottom:0;
+  left:50%;
+  transform:translateX(-50%);
+  width:100%;
+  max-width:480px;
+  background:#ffffffed;
+  backdrop-filter:blur(18px);
+  border-top:1px solid var(--line);
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  padding:8px 7px calc(8px + env(safe-area-inset-bottom));
+}
+.navbtn{
+  border:0;
+  background:transparent;
+  color:#64748b;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+  padding:5px 0;
+  font-size:10px;
+  font-weight:700;
+}
+.navbtn b{font-size:20px;font-weight:500}
+.navbtn.active{color:var(--teal)}
+.navbtn.active b{transform:translateY(-1px)}
+.empty{text-align:center;color:#94a3b8;padding:24px 8px;font-size:13px}
+.notice{
+  padding:10px 12px;
+  border-radius:12px;
+  background:#eff6ff;
+  color:#1e40af;
+  font-size:12px;
+  margin:10px 0;
+  line-height:1.5;
+}
+.notice.ok{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+.notice.warn{background:#fffbeb;color:#92400e;border:1px solid #fde68a}
+.notice.err{background:#fef2f2;color:#991b1b;border:1px solid #fecaca}
+.jsonbox{
+  background:#0f172a;
+  color:#e2e8f0;
+  border-radius:12px;
+  padding:12px;
+  font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  overflow:auto;
+  max-height:190px;
+  margin-top:8px;
+  white-space:pre-wrap;
+}
+.alert{
+  position:fixed;
+  inset:0;
+  z-index:20;
+  background:#071426f5;
+  color:white;
+  display:none;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  padding:28px;
+}
+.alert.show{display:flex}
+.alert .caller{font-size:12px;letter-spacing:2px;color:#99f6e4}
+.alert h2{font-size:32px;margin:12px}
+.alert p{color:#cbd5e1}
+.alert .btn{min-width:220px;margin:8px}
+.modal{
+  position:fixed;
+  inset:0;
+  background:#0f172a66;
+  z-index:15;
+  display:none;
+  align-items:flex-end;
+  justify-content:center;
+}
+.modal.show{display:flex}
+.sheet{
+  background:#fff;
+  border-radius:24px 24px 0 0;
+  width:100%;
+  max-width:480px;
+  padding:22px 20px calc(22px + env(safe-area-inset-bottom));
+  max-height:85dvh;
+  overflow:auto;
+}
+.sheet h3{margin:0 0 12px}
+.setting{padding:12px 0;border-bottom:1px solid var(--line)}
+.setting:last-child{border:0}
+.hint{font-size:11px;color:var(--muted);line-height:1.5}
+.hidden{display:none!important}
+@media(min-width:600px){
+  body{padding:22px 0}
+  .app{min-height:calc(100dvh - 44px);border-radius:28px;overflow:hidden}
+  .bottom{bottom:22px;border-radius:0 0 28px 28px}
+  .alert{padding-bottom:50px}
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div>
+      <div class="brand">LIFE <span>AI</span></div>
+      <div class="date" id="todayLabel"></div>
+    </div>
+    <div class="row">
+      <span class="tag green" id="aiBadge">Mahalliy AI</span>
+      <div class="avatar" id="avatar">LA</div>
+    </div>
+  </header>
+
+  <!-- 1. REJA -->
+  <section class="page active" id="page-plan">
+    <div class="eyebrow">Bugungi kun</div>
+    <h1 class="heading">Rejangiz nazorat ostida.</h1>
+    <div class="card hero">
+      <div class="row between">
+        <div>
+          <div class="muted" style="font-size:12px">Bajarilgan vazifalar</div>
+          <div class="stat" id="progressText">0 / 0</div>
+        </div>
+        <div style="font-size:30px">✓</div>
+      </div>
+      <div class="progress"><i id="progressBar"></i></div>
+      <div class="muted" style="font-size:12px" id="progressCaption">Bugun uchun reja tuzing.</div>
+    </div>
+    <div class="row between">
+      <b>Vazifalar</b>
+      <button class="btn small" onclick="openTaskModal()">+ Qo‘shish</button>
+    </div>
+    <div id="taskList"></div>
+  </section>
+
+  <!-- 2. ESLATMA VA BUDILNIK -->
+  <section class="page" id="page-reminders">
+    <div class="eyebrow">Vaqtni unutmang</div>
+    <h1 class="heading">Eslatma va budilnik</h1>
+    <div class="card">
+      <b>Yangi eslatma</b>
+      <div class="formrow">
+        <input class="field" id="remText" placeholder="Masalan: Do'stimga telefon qilish">
+      </div>
+      <div class="formrow">
+        <input class="field" type="datetime-local" id="remTime">
+      </div>
+      <div class="formrow">
+        <select class="field" id="remRepeat">
+          <option value="once">Bir marta</option>
+          <option value="daily">Har kuni</option>
+          <option value="weekly">Har hafta</option>
+        </select>
+        <select class="field" id="remMode">
+          <option value="strong">Kuchli budilnik</option>
+          <option value="soft">Oddiy bildirishnoma</option>
+        </select>
+      </div>
+      <div class="formrow">
+        <button class="btn grow" onclick="addReminder()">Eslatma yaratish</button>
+        <button class="btn secondary" onclick="testStrongAlarm()">Sinab ko‘rish</button>
+      </div>
+      <div class="hint" style="margin-top:8px">Brauzer yopiq bo‘lsa, oddiy veb-eslatmalar ishlamasligi mumkin. Ishonchli signal uchun sahifani ochiq qoldiring.</div>
+    </div>
+    <div class="row between">
+      <b>Rejalashtirilgan</b>
+      <button class="iconbtn" onclick="requestNotifications()">Bildirishnomaga ruxsat</button>
+    </div>
+    <div id="reminderList"></div>
+  </section>
+
+  <!-- 3. OVOZ VA AI BUYRUQ -->
+  <section class="page" id="page-voice">
+    <div class="eyebrow">Shaxsiy yordamchi</div>
+    <h1 class="heading">Ayting — tartibga solaman.</h1>
+    <div class="card" style="text-align:center">
+      <div class="micwrap">
+        <button class="mic" id="micBtn" aria-label="Ovoz yozishni boshlash" onclick="toggleRecording()">🎙</button>
+      </div>
+      <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div id="recordState" class="muted" style="font-size:12px">Boshlash uchun mikrofonni bosing</div>
+      <div class="hint" style="margin:10px 0">O‘zbek tilida gapiring: reja, eslatma yoki xaridlar ro‘yxati.</div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <b>Matn orqali buyruq</b>
+        <span class="tag" id="engineModeLabel">Gemini / Lokal</span>
+      </div>
+      <textarea class="field" id="commandText" rows="3" style="margin-top:10px" placeholder="Masalan: Ertaga soat 14:30 da shifokorga boraman, 2 kg olma, non va sut"></textarea>
+      <div class="formrow">
+        <button class="btn grow" id="runCmdBtn" onclick="processCommand()">Buyruqni bajarish</button>
+        <button class="btn secondary" onclick="clearCommand()">Tozalash</button>
+      </div>
+      <div id="voiceResult" class="notice hidden" aria-live="polite"></div>
+      <pre id="jsonPreview" class="jsonbox hidden"></pre>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <b>Yordamchi javobi</b>
+        <button class="iconbtn" onclick="speakLast()">🔊 Tinglash</button>
+      </div>
+      <p id="assistantReply" class="muted" style="font-size:13px;margin-bottom:0">Salom! Kun rejangizni, eslatmalaringizni va xaridlaringizni ovoz orqali boshqarishingiz mumkin.</p>
+    </div>
+  </section>
+
+  <!-- 4. XARID -->
+  <section class="page" id="page-shopping">
+    <div class="eyebrow">Do‘konga tayyormisiz?</div>
+    <h1 class="heading">Xarid ro‘yxati</h1>
+    <div class="card">
+      <div class="formrow">
+        <input class="field grow" id="shopText" placeholder="Mahsulot nomi">
+        <input class="field" id="shopQty" style="max-width:100px" placeholder="Miqdor">
+      </div>
+      <div class="formrow">
+        <input class="field grow" id="shopNote" placeholder="Izoh / kategoriya">
+        <button class="btn" onclick="addShopping()">Qo‘shish</button>
+      </div>
+    </div>
+    <div class="row between">
+      <b>Ro‘yxat</b>
+      <button class="btn secondary small" onclick="clearPurchased()">Olinganlarni tozalash</button>
+    </div>
+    <div id="shoppingList"></div>
+  </section>
+
+  <!-- 5. PROFIL VA GEMINI API -->
+  <section class="page" id="page-profile">
+    <div class="eyebrow">Hisob va boshqaruv</div>
+    <h1 class="heading">Profil va sozlamalar</h1>
+    <div class="card">
+      <div class="row">
+        <div class="avatar" style="width:52px;height:52px" id="profileAvatar">LA</div>
+        <div class="grow">
+          <b id="profileName">LIFE AI foydalanuvchisi</b>
+          <div class="subline">Ma’lumotlar ushbu qurilmada saqlanadi</div>
+        </div>
+        <button class="iconbtn" onclick="editName()">Tahrirlash</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <b>Gemini AI ulanishi</b>
+        <span class="tag green" id="geminiStatusTag">Tayyor</span>
+      </div>
+      <p class="hint" style="margin:8px 0">Bitta <code>index.html</code> fayl sifatida to‘g‘ridan-to‘g‘ri Google Gemini API ga ulanadi. Bepul API kalitni Google AI Studio dan olib shu yerga kiriting.</p>
+      <div class="formrow">
+        <input class="field grow" type="password" id="geminiApiKey" placeholder="AIzaSy... (Gemini API kaliti)" autocomplete="off">
+        <button class="iconbtn" type="button" onclick="toggleApiKeyVisibility()" id="toggleKeyBtn">Ko‘rish</button>
+      </div>
+      <div class="formrow">
+        <select class="field" id="geminiModel">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (Tavsiya etiladi)</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+        </select>
+      </div>
+      <div class="formrow">
+        <button class="btn grow" onclick="saveGeminiSettings()">Kalitni saqlash</button>
+        <button class="btn secondary" onclick="testGeminiConnection()">Tekshirish</button>
+        <button class="btn danger" onclick="clearGeminiKey()">O‘chirish</button>
+      </div>
+      <div id="apiStatus" class="notice">Gemini API kaliti kiritilmagan — hozir mahalliy (oflayn) aqlli ajratish ishlayapti.</div>
+    </div>
+
+    <div class="card">
+      <b>Ovoz va signal</b>
+      <div class="setting">
+        <div class="row between">
+          <label for="voiceRate">Ovoz tezligi</label>
+          <b id="rateValue">1.0×</b>
+        </div>
+        <input id="voiceRate" type="range" min=".7" max="1.4" step=".1" value="1" style="width:100%" oninput="savePrefs()">
+      </div>
+      <div class="setting">
+        <label class="row between">
+          <span>Kuchli signal ovozi</span>
+          <input type="checkbox" id="alarmSound" checked onchange="savePrefs()">
+        </label>
+      </div>
+      <div class="setting">
+        <label class="row between">
+          <span>Ovozli javob</span>
+          <input type="checkbox" id="voiceReply" checked onchange="savePrefs()">
+        </label>
+      </div>
+    </div>
+
+    <div class="card">
+      <b>Ma’lumotlar va xavfsizlik</b>
+      <p class="hint">Eksport JSON faylini yuklab oladi. Qayta tiklash qurilmadagi LIFE AI ma’lumotlarini o‘chiradi.</p>
+      <div class="formrow">
+        <button class="btn secondary grow" onclick="exportData()">Ma’lumotlarni eksport</button>
+        <button class="btn danger grow" onclick="resetData()">Hammasini o‘chirish</button>
+      </div>
+    </div>
+    <div class="hint">LIFE AI v1.1 · Yagona faylli (Standalone) shaxsiy yordamchi</div>
+  </section>
+
+  <nav class="bottom" aria-label="Asosiy menyu">
+    <button class="navbtn active" data-page="plan" onclick="showPage('plan')"><b>▦</b>Reja</button>
+    <button class="navbtn" data-page="reminders" onclick="showPage('reminders')"><b>◷</b>Eslatma</button>
+    <button class="navbtn" data-page="voice" onclick="showPage('voice')"><b>●</b>Ovoz</button>
+    <button class="navbtn" data-page="shopping" onclick="showPage('shopping')"><b>⌑</b>Xarid</button>
+    <button class="navbtn" data-page="profile" onclick="showPage('profile')"><b>♙</b>Profil</button>
+  </nav>
+</main>
+
+<!-- KUCHLI QO'NG'IROQ / BUDILNIK OYNASI -->
+<div class="alert" id="alarmAlert">
+  <div class="caller">LIFE AI · MUHIM ESLATMA</div>
+  <div style="font-size:54px;margin:22px">◷</div>
+  <h2 id="alertTitle">Eslatma vaqti keldi</h2>
+  <p id="alertTime"></p>
+  <button class="btn" onclick="stopAlarm()">✓ Tasdiqlash / To‘xtatish</button>
+  <button class="btn secondary" onclick="snoozeAlarm()">5 daqiqa kechiktirish</button>
+</div>
+
+<!-- VAZIFA MODALI -->
+<div class="modal" id="taskModal" onclick="if(event.target===this)closeTaskModal()">
+  <div class="sheet">
+    <div class="row between">
+      <h3 id="taskModalTitle">Vazifa qo‘shish</h3>
+      <button class="iconbtn" onclick="closeTaskModal()">✕</button>
+    </div>
+    <input type="hidden" id="taskId">
+    <input class="field" id="taskTitle" placeholder="Vazifa nomi">
+    <div class="formrow">
+      <input class="field" id="taskDate" type="datetime-local">
+      <select class="field" id="taskPriority">
+        <option value="normal">Oddiy</option>
+        <option value="high">Muhim</option>
+      </select>
+    </div>
+    <div class="formrow">
+      <button class="btn grow" onclick="saveTask()">Saqlash</button>
+      <button class="btn secondary" onclick="closeTaskModal()">Bekor</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const STORE = 'life-ai-data-v1';
+const PREF = 'life-ai-prefs-v1';
+const GEMINI_KEY_STORE = 'life-ai-gemini-key-v1';
+const GEMINI_MODEL_STORE = 'life-ai-gemini-model-v1';
+
+let data = loadData();
+let prefs = loadPrefs();
+let recognition = null;
+let recording = false;
+let alarmTimer = null;
+let activeAlarm = null;
+let audioCtx = null;
+let alarmOsc = null;
+let lastReply = '';
+
+function loadData() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORE));
+    if (parsed && Array.isArray(parsed.tasks)) return parsed;
+  } catch {}
+  const sampleDate = new Date();
+  sampleDate.setHours(17, 0, 0, 0);
+  const sampleIso = new Date(sampleDate.getTime() - sampleDate.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  return {
+    tasks: [
+      { id: crypto.randomUUID(), title: "Do'stimga telefon qilish", when: sampleIso, priority: 'high', done: false }
+    ],
+    reminders: [],
+    shopping: []
+  };
+}
+
+function persist() {
+  localStorage.setItem(STORE, JSON.stringify(data));
+  renderAll();
+}
+
+function loadPrefs() {
+  try {
+    return JSON.parse(localStorage.getItem(PREF)) || {
+      rate: 1,
+      alarm: true,
+      reply: true,
+      name: 'LIFE AI foydalanuvchisi'
+    };
+  } catch {
+    return { rate: 1, alarm: true, reply: true, name: 'LIFE AI foydalanuvchisi' };
+  }
+}
+
+function savePrefs() {
+  prefs.rate = Number($('voiceRate').value);
+  prefs.alarm = $('alarmSound').checked;
+  prefs.reply = $('voiceReply').checked;
+  localStorage.setItem(PREF, JSON.stringify(prefs));
+  $('rateValue').textContent = prefs.rate.toFixed(1) + '×';
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+}
+
+function dateText(d) {
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return String(d);
+  return dt.toLocaleString('uz-UZ', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function showPage(p) {
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  $('page-' + p).classList.add('active');
+  document.querySelectorAll('.navbtn').forEach(x => x.classList.toggle('active', x.dataset.page === p));
+}
+
+function renderAll() {
+  renderTasks();
+  renderReminders();
+  renderShopping();
+}
+
+function renderTasks() {
+  const list = $('taskList');
+  const tasks = [...data.tasks].sort((a, b) =>
+    Number(a.done) - Number(b.done) ||
+    new Date(a.when || 0) - new Date(b.when || 0) ||
+    (a.priority === 'high' ? -1 : 1)
+  );
+  const done = tasks.filter(t => t.done).length;
+  $('progressText').textContent = `${done} / ${tasks.length}`;
+  $('progressBar').style.width = (tasks.length ? (done / tasks.length) * 100 : 0) + '%';
+  $('progressCaption').textContent = tasks.length
+    ? `${Math.round((done / tasks.length) * 100)}% bajarildi`
+    : 'Bugun uchun reja tuzing.';
+
+  list.innerHTML = tasks.length
+    ? tasks.map(t => `
+      <div class="task ${t.done ? 'done' : ''}">
+        <input class="check" type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')">
+        <div class="grow">
+          <div class="tasktitle">${esc(t.title)}</div>
+          <div class="subline">${t.when ? dateText(t.when) : 'Vaqt belgilanmagan'} · ${t.priority === 'high' ? 'Muhim' : 'Oddiy'}</div>
+        </div>
+        <button class="iconbtn" onclick="editTask('${t.id}')">✎</button>
+        <button class="iconbtn" onclick="deleteTask('${t.id}')">×</button>
+      </div>
+    `).join('')
+    : '<div class="empty">Hozircha vazifalar yo‘q. Birinchi vazifangizni qo‘shing.</div>';
+}
+
+function openTaskModal(t) {
+  $('taskModal').classList.add('show');
+  $('taskId').value = t?.id || '';
+  $('taskTitle').value = t?.title || '';
+  $('taskDate').value = t?.when || '';
+  $('taskPriority').value = t?.priority || 'normal';
+  $('taskModalTitle').textContent = t ? 'Vazifani tahrirlash' : 'Vazifa qo‘shish';
+}
+
+function closeTaskModal() {
+  $('taskModal').classList.remove('show');
+}
+
+function saveTask() {
+  const title = $('taskTitle').value.trim();
+  if (!title) {
+    alert('Vazifa nomini kiriting.');
+    return;
+  }
+  const id = $('taskId').value;
+  const obj = {
+    id: id || crypto.randomUUID(),
+    title,
+    when: $('taskDate').value,
+    priority: $('taskPriority').value,
+    done: false
+  };
+  if (id) {
+    const old = data.tasks.find(t => t.id === id);
+    obj.done = old?.done || false;
+    data.tasks = data.tasks.map(t => (t.id === id ? obj : t));
+  } else {
+    data.tasks.push(obj);
+  }
+  persist();
+  closeTaskModal();
+}
+
+function editTask(id) {
+  openTaskModal(data.tasks.find(t => t.id === id));
+}
+
+function toggleTask(id) {
+  data.tasks = data.tasks.map(t => (t.id === id ? { ...t, done: !t.done } : t));
+  persist();
+}
+
+function deleteTask(id) {
+  if (confirm('Vazifa o‘chirilsinmi?')) {
+    data.tasks = data.tasks.filter(t => t.id !== id);
+    persist();
+  }
+}
+
+function addReminder() {
+  const title = $('remText').value.trim();
+  const when = $('remTime').value;
+  if (!title || !when) {
+    alert('Nomi va vaqtini kiriting.');
+    return;
+  }
+  const ts = new Date(when).getTime();
+  if (!Number.isFinite(ts) || ts < Date.now() - 60000) {
+    alert('Kelajakdagi vaqtni tanlang.');
+    return;
+  }
+  data.reminders.push({
+    id: crypto.randomUUID(),
+    title,
+    when: new Date(ts).toISOString(),
+    repeat: $('remRepeat').value,
+    mode: $('remMode').value,
+    fired: false
+  });
+  $('remText').value = '';
+  $('remTime').value = '';
+  persist();
+}
+
+function renderReminders() {
+  $('reminderList').innerHTML = data.reminders.length
+    ? data.reminders
+        .sort((a, b) => new Date(a.when) - new Date(b.when))
+        .map(r => `
+          <div class="reminder">
+            <div class="grow">
+              <div style="font-weight:700">${esc(r.title)}</div>
+              <div class="subline">${dateText(r.when)} · ${r.repeat === 'once' ? 'Bir marta' : r.repeat === 'daily' ? 'Har kuni' : 'Har hafta'} · ${r.mode === 'strong' ? 'Kuchli signal' : 'Oddiy'}</div>
+            </div>
+            <button class="iconbtn" onclick="deleteReminder('${r.id}')">×</button>
+          </div>
+        `).join('')
+    : '<div class="empty">Hozircha eslatmalar yo‘q.</div>';
+}
+
+function deleteReminder(id) {
+  data.reminders = data.reminders.filter(r => r.id !== id);
+  persist();
+}
+
+async function requestNotifications() {
+  if (!('Notification' in window)) {
+    alert('Bu brauzer bildirishnomalarni qo‘llamaydi.');
+    return;
+  }
+  const p = await Notification.requestPermission();
+  alert(p === 'granted' ? 'Bildirishnomalarga ruxsat berildi.' : 'Bildirishnomaga ruxsat berilmadi.');
+}
+
+function advanceRepeat(r) {
+  if (r.repeat === 'once') return false;
+  const d = new Date(r.when);
+  if (r.repeat === 'daily') d.setDate(d.getDate() + 1);
+  else d.setDate(d.getDate() + 7);
+  r.when = d.toISOString();
+  r.fired = false;
+  return true;
+}
+
+function checkReminders() {
+  const now = Date.now();
+  let changed = false;
+  for (const r of [...data.reminders]) {
+    if (!r.fired && new Date(r.when).getTime() <= now) {
+      r.fired = true;
+      changed = true;
+      triggerAlarm(r);
+      if (r.mode === 'soft' && 'Notification' in window && Notification.permission === 'granted') {
+        new Notification('LIFE AI: ' + r.title);
+      }
+      if (!advanceRepeat(r)) {
+        data.reminders = data.reminders.filter(x => x.id !== r.id);
+      }
+    }
+  }
+  if (changed) {
+    localStorage.setItem(STORE, JSON.stringify(data));
+    renderReminders();
+  }
+}
+
+function testStrongAlarm() {
+  triggerAlarm({
+    id: 'test-alarm',
+    title: "Do'stimga telefon qilish (Sinov)",
+    when: new Date().toISOString(),
+    repeat: 'once',
+    mode: 'strong'
+  });
+}
+
+function triggerAlarm(r) {
+  activeAlarm = r;
+  $('alertTitle').textContent = r.title;
+  $('alertTime').textContent = 'Rejalashtirilgan vaqt: ' + dateText(r.when);
+  $('alarmAlert').classList.add('show');
+  if (r.mode === 'strong') startAlarmSound();
+  if (navigator.vibrate) navigator.vibrate([500, 250, 500, 250, 900]);
+}
+
+function startAlarmSound() {
+  if (!prefs.alarm) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 880;
+    gain.gain.value = 0.08;
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    alarmOsc = osc;
+    let on = true;
+    alarmTimer = setInterval(() => {
+      if (!audioCtx) return;
+      gain.gain.setTargetAtTime(on ? 0.08 : 0, audioCtx.currentTime, 0.03);
+      osc.frequency.setTargetAtTime(on ? 880 : 660, audioCtx.currentTime, 0.03);
+      on = !on;
+    }, 450);
+  } catch (e) {
+    console.warn('Audio signal mavjud emas', e);
+  }
+}
+
+function stopAlarmSound() {
+  if (alarmTimer) clearInterval(alarmTimer);
+  alarmTimer = null;
+  try {
+    if (alarmOsc) alarmOsc.stop();
+  } catch {}
+  alarmOsc = null;
+  if (audioCtx) {
+    audioCtx.close().catch(() => {});
+    audioCtx = null;
+  }
+  if (navigator.vibrate) navigator.vibrate(0);
+}
+
+function stopAlarm() {
+  $('alarmAlert').classList.remove('show');
+  stopAlarmSound();
+  activeAlarm = null;
+}
+
+function snoozeAlarm() {
+  if (!activeAlarm) {
+    stopAlarm();
+    return;
+  }
+  const r = {
+    ...activeAlarm,
+    id: crypto.randomUUID(),
+    when: new Date(Date.now() + 5 * 60000).toISOString(),
+    repeat: 'once',
+    fired: false
+  };
+  data.reminders.push(r);
+  persist();
+  stopAlarm();
+}
+
+function addShoppingItem(name, qty = '', note = '') {
+  if (!name.trim()) return;
+  data.shopping.push({
+    id: crypto.randomUUID(),
+    name: name.trim(),
+    qty: qty.trim(),
+    note: note.trim(),
+    done: false
+  });
+  persist();
+}
+
+function addShopping() {
+  addShoppingItem($('shopText').value, $('shopQty').value, $('shopNote').value);
+  $('shopText').value = '';
+  $('shopQty').value = '';
+  $('shopNote').value = '';
+}
+
+function renderShopping() {
+  $('shoppingList').innerHTML = data.shopping.length
+    ? data.shopping.map(s => `
+      <div class="shopitem ${s.done ? 'purchased' : ''}">
+        <input class="check" type="checkbox" ${s.done ? 'checked' : ''} onchange="toggleShop('${s.id}')">
+        <div class="grow">
+          <div class="shopname">${esc(s.name)} ${s.qty ? `<span class="tag">${esc(s.qty)}</span>` : ''}</div>
+          ${s.note ? `<div class="subline">${esc(s.note)}</div>` : ''}
+        </div>
+        <button class="iconbtn" onclick="deleteShop('${s.id}')">×</button>
+      </div>
+    `).join('')
+    : '<div class="empty">Xarid ro‘yxati hozircha bo‘sh.</div>';
+}
+
+function toggleShop(id) {
+  data.shopping = data.shopping.map(s => (s.id === id ? { ...s, done: !s.done } : s));
+  persist();
+}
+
+function deleteShop(id) {
+  data.shopping = data.shopping.filter(s => s.id !== id);
+  persist();
+}
+
+function clearPurchased() {
+  data.shopping = data.shopping.filter(s => !s.done);
+  persist();
+}
+
+// GEMINI API ULANISHI (TO'G'RIDAN-TO'G'RI INDEX.HTML ICHIDA)
+function getGeminiKey() {
+  return (localStorage.getItem(GEMINI_KEY_STORE) || '').trim();
+}
+
+function getGeminiModel() {
+  return localStorage.getItem(GEMINI_MODEL_STORE) || 'gemini-2.5-flash';
+}
+
+function toggleApiKeyVisibility() {
+  const input = $('geminiApiKey');
+  const btn = $('toggleKeyBtn');
+  if (input.type === 'password') {
+    input.type = 'text';
+    btn.textContent = 'Yashirish';
+  } else {
+    input.type = 'password';
+    btn.textContent = 'Ko‘rish';
+  }
+}
+
+function saveGeminiSettings() {
+  const key = $('geminiApiKey').value.trim();
+  const model = $('geminiModel').value;
+  if (key) {
+    localStorage.setItem(GEMINI_KEY_STORE, key);
+  } else {
+    localStorage.removeItem(GEMINI_KEY_STORE);
+  }
+  localStorage.setItem(GEMINI_MODEL_STORE, model);
+  updateGeminiBadge();
+  setApiNotice(
+    key ? 'Gemini API kaliti brauzerda saqlandi. Endi buyruqlar Gemini AI orqali tahlil qilinadi.' : 'API kalit bo‘sh — mahalliy ajratish rejimi faol.',
+    key ? 'ok' : 'warn'
+  );
+}
+
+function clearGeminiKey() {
+  localStorage.removeItem(GEMINI_KEY_STORE);
+  $('geminiApiKey').value = '';
+  updateGeminiBadge();
+  setApiNotice('Gemini API kaliti o‘chirildi. Mahalliy rejim faol.', 'warn');
+}
+
+function setApiNotice(msg, type = '') {
+  const box = $('apiStatus');
+  box.textContent = msg;
+  box.className = 'notice ' + type;
+}
+
+function updateGeminiBadge() {
+  const hasKey = !!getGeminiKey();
+  const model = getGeminiModel();
+  $('aiBadge').textContent = hasKey ? 'Gemini AI' : 'Mahalliy AI';
+  $('aiBadge').className = 'tag ' + (hasKey ? 'green' : 'amber');
+  $('geminiStatusTag').textContent = hasKey ? model : 'Oflayn rejim';
+  $('geminiStatusTag').className = 'tag ' + (hasKey ? 'green' : 'amber');
+  $('engineModeLabel').textContent = hasKey ? model : 'Mahalliy ajratish';
+}
+
+async function callGeminiAPI(userText) {
+  const apiKey = getGeminiKey();
+  if (!apiKey) throw new Error('NO_KEY');
+  const model = getGeminiModel();
+  const nowIso = new Date().toISOString();
+
+  const systemPrompt = `Siz LIFE AI nomli o'zbekcha shaxsiy yordamchisiz. Joriy vaqt: ${nowIso}.
+Foydalanuvchi matnini quyidagi qat'iy JSON sxemasiga ajrating:
+{
+  "items": [
+    {
+      "tur": "reja | eslatma | budilnik | xarid",
+      "vazifa": "aniq vazifa yoki mahsulot nomi",
+      "sana": "YYYY-MM-DD",
+      "vaqt": "HH:MM",
+      "takrorlanish": "yoq | har_kuni | haftalik | oylik",
+      "miqdor": "xarid bo'lsa miqdori, aks holda bo'sh"
+    }
+  ],
+  "reply": "O'zbekcha tabiiy, qisqa javob"
+}
+Faqat toza JSON qaytaring. "ertaga" va "bugun"ni joriy vaqtga nisbatan hisoblang. Bitta gapda ham eslatma/reja, ham xarid bo'lsa, ularni alohida elementlarga ajrating.`;
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: 'user', parts: [{ text: userText }] }],
+      generationConfig: {
+        temperature: 0.15,
+        responseMimeType: 'application/json'
+      }
+    })
+  });
+
+  if (res.status === 429) {
+    throw new Error('Gemini so‘rov limiti tugadi (429). Birozdan keyin qayta urining.');
+  }
+  if (res.status === 400 || res.status === 401 || res.status === 403) {
+    throw new Error('Gemini API kaliti noto‘g‘ri yoki ruxsati cheklangan.');
+  }
+  if (!res.ok) {
+    throw new Error(`Gemini API xatosi (${res.status})`);
+  }
+
+  const payload = await res.json();
+  const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  const cleaned = rawText.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start < 0 || end < start) {
+    throw new Error('Gemini JSON formatida javob qaytarmadi.');
+  }
+  return JSON.parse(cleaned.slice(start, end + 1));
+}
+
+async function testGeminiConnection() {
+  const key = $('geminiApiKey').value.trim();
+  if (!key) {
+    setApiNotice('Avval Gemini API kalitini kiriting.', 'warn');
+    return;
+  }
+  saveGeminiSettings();
+  setApiNotice('Gemini AI ga ulanish tekshirilmoqda…', '');
+  try {
+    const sample = await callGeminiAPI("Bugun soat 17:00 da do'stimga telefon qilish");
+    setApiNotice('Muvaffaqiyatli ulandi! Gemini javobi: ' + (sample.reply || 'OK'), 'ok');
+  } catch (err) {
+    setApiNotice('Ulanish xatosi: ' + err.message, 'err');
+  }
+}
+
+function parseLocalCommand(text) {
+  const source = text.trim();
+  const items = [];
+  const shoppingWords = ['olma', 'non', 'sut', 'tuxum', 'go‘sht', 'gosht', 'guruch', 'kartoshka', 'piyoz', 'pomidor', 'suv', 'shakar', 'choy', 'qahva'];
+  const pieces = source.split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+
+  for (const p of pieces) {
+    const clean = p.replace(/^(va|ham)\s+/i, '').trim();
+    if (shoppingWords.some(w => new RegExp(w, 'i').test(clean)) || /^\d+\s*(kg|litr|dona|ta)\b/i.test(clean)) {
+      const m = clean.match(/^(\d+\s*(?:kg|litr|dona|ta))\s+(.+)/i);
+      items.push({
+        tur: 'xarid',
+        vazifa: m ? m[2] : clean,
+        sana: new Date().toISOString().slice(0, 10),
+        vaqt: '',
+        takrorlanish: 'yoq',
+        miqdor: m ? m[1] : ''
+      });
+    }
+  }
+
+  const baseDate = new Date();
+  if (/ertaga/i.test(source)) baseDate.setDate(baseDate.getDate() + 1);
+  const tm = source.match(/soat\s*(\d{1,2})[:.](\d{2})/i);
+  const vaqt = tm ? `${String(tm[1]).padStart(2, '0')}:${tm[2]}` : '';
+  const sana = `${baseDate.getFullYear()}-${String(baseDate.getMonth() + 1).padStart(2, '0')}-${String(baseDate.getDate()).padStart(2, '0')}`;
+
+  const cleanedTask = source
+    .replace(/(?:\d+\s*(?:kg|litr|dona|ta)\s+)?(?:olma|non|sut|tuxum|go‘sht|gosht|guruch|kartoshka|piyoz|pomidor|suv|shakar|choy|qahva)[^,;]*/ig, ' ')
+    .replace(/[,;]+/g, ' ')
+    .replace(/^(ertaga|bugun)\s*/i, '')
+    .trim();
+
+  if (cleanedTask.length > 3) {
+    const isAlarm = /budilnik|uyg'ot|uygot/i.test(source);
+    const isReminder = !!vaqt || /eslat/i.test(source);
+    items.unshift({
+      tur: isAlarm ? 'budilnik' : isReminder ? 'eslatma' : 'reja',
+      vazifa: cleanedTask.slice(0, 120),
+      sana,
+      vaqt,
+      takrorlanish: /har kuni/i.test(source) ? 'har_kuni' : /har hafta/i.test(source) ? 'haftalik' : 'yoq',
+      miqdor: ''
+    });
+  }
+
+  return {
+    items,
+    reply: `Tushundim. ${items.length} ta element ajratildi.`
+  };
+}
+
+async function processCommand() {
+  const text = $('commandText').value.trim();
+  if (!text) return;
+  const btn = $('runCmdBtn');
+  btn.disabled = true;
+  btn.textContent = 'Tahlil qilinmoqda…';
+
+  let parsed;
+  let usedGemini = false;
+
+  try {
+    if (getGeminiKey()) {
+      parsed = await callGeminiAPI(text);
+      usedGemini = true;
+    } else {
+      parsed = parseLocalCommand(text);
+    }
+  } catch (err) {
+    parsed = parseLocalCommand(text);
+    parsed.reply += ` (Gemini xatosi sabab mahalliy ajratish ishladi: ${err.message})`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Buyruqni bajarish';
+  }
+
+  applyStructured(parsed, usedGemini);
+}
+
+function mapRepeat(val) {
+  if (val === 'har_kuni' || val === 'daily') return 'daily';
+  if (val === 'haftalik' || val === 'weekly') return 'weekly';
+  return 'once';
+}
+
+function applyStructured(parsed, usedGemini) {
+  const items = Array.isArray(parsed.items) ? parsed.items : [];
+  for (const item of items) {
+    const tur = (item.tur || 'reja').toLowerCase();
+    const vazifa = (item.vazifa || '').trim();
+    if (!vazifa) continue;
+    const sana = item.sana || new Date().toISOString().slice(0, 10);
+    const vaqt = item.vaqt || '';
+    const isoWhen = vaqt ? `${sana}T${vaqt}` : '';
+
+    if (tur === 'xarid') {
+      data.shopping.push({
+        id: crypto.randomUUID(),
+        name: vazifa,
+        qty: (item.miqdor || '').trim(),
+        note: 'AI ajratgan',
+        done: false
+      });
+    } else if (tur === 'eslatma' || tur === 'budilnik') {
+      const targetTime = isoWhen ? new Date(isoWhen) : new Date(Date.now() + 3600000);
+      data.reminders.push({
+        id: crypto.randomUUID(),
+        title: vazifa,
+        when: Number.isNaN(targetTime.getTime()) ? new Date(Date.now() + 3600000).toISOString() : targetTime.toISOString(),
+        repeat: mapRepeat(item.takrorlanish),
+        mode: 'strong',
+        fired: false
+      });
+      data.tasks.push({
+        id: crypto.randomUUID(),
+        title: vazifa,
+        when: isoWhen,
+        priority: tur === 'budilnik' ? 'high' : 'normal',
+        done: false
+      });
+    } else {
+      data.tasks.push({
+        id: crypto.randomUUID(),
+        title: vazifa,
+        when: isoWhen,
+        priority: 'normal',
+        done: false
+      });
+    }
+  }
+
+  persist();
+
+  const reply = parsed.reply || 'Buyruq muvaffaqiyatli bajarildi.';
+  lastReply = reply;
+  $('assistantReply').textContent = reply;
+
+  const resultBox = $('voiceResult');
+  resultBox.textContent = (usedGemini ? '✨ Gemini AI: ' : '⚡ Lokal AI: ') + reply;
+  resultBox.className = 'notice ' + (usedGemini ? 'ok' : '');
+  resultBox.classList.remove('hidden');
+
+  const jsonBox = $('jsonPreview');
+  jsonBox.textContent = JSON.stringify(items.length === 1 ? items[0] : items, null, 2);
+  jsonBox.classList.remove('hidden');
+
+  if (prefs.reply) speak(reply);
+}
+
+function clearCommand() {
+  $('commandText').value = '';
+  $('voiceResult').classList.add('hidden');
+  $('jsonPreview').classList.add('hidden');
+}
+
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'uz-UZ';
+  u.rate = prefs.rate || 1;
+  const voices = speechSynthesis.getVoices();
+  const v = voices.find(x => x.lang.toLowerCase().startsWith('uz')) || voices.find(x => x.lang.toLowerCase().startsWith('tr'));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+function speakLast() {
+  speak(lastReply || $('assistantReply').textContent);
+}
+
+function setupRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    $('recordState').textContent = 'Ovoz tanish ushbu brauzerda qo‘llanmaydi. Pastdagi matn maydonidan foydalaning.';
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = 'uz-UZ';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+
+  recognition.onresult = e => {
+    let t = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      t += e.results[i][0].transcript;
+    }
+    $('commandText').value = t;
+    if (e.results[e.results.length - 1].isFinal) {
+      recording = false;
+      $('micBtn').classList.remove('recording');
+      $('micBtn').textContent = '🎙';
+      $('recordState').textContent = 'Ovoz yozuvi tayyor';
+      processCommand();
+    }
+  };
+
+  recognition.onerror = e => {
+    $('recordState').textContent = 'Mikrofon xatosi: ' + e.error;
+    recording = false;
+    $('micBtn').classList.remove('recording');
+    $('micBtn').textContent = '🎙';
+  };
+
+  recognition.onend = () => {
+    recording = false;
+    $('micBtn').classList.remove('recording');
+    $('micBtn').textContent = '🎙';
+  };
+}
+
+function toggleRecording() {
+  if (!recognition) {
+    setupRecognition();
+    if (!recognition) return;
+  }
+  if (recording) {
+    recognition.stop();
+    recording = false;
+    $('micBtn').classList.remove('recording');
+    $('micBtn').textContent = '🎙';
+    return;
+  }
+  try {
+    recognition.start();
+    recording = true;
+    $('micBtn').classList.add('recording');
+    $('micBtn').textContent = '■';
+    $('recordState').textContent = 'Tinglayapman… Gapiring';
+  } catch {
+    $('recordState').textContent = 'Mikrofonni qayta ishga tushiring.';
+  }
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({ data, prefs }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'life-ai-backup.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function resetData() {
+  if (!confirm('Barcha reja, eslatma va xaridlar butunlay o‘chirilsinmi?')) return;
+  data = { tasks: [], reminders: [], shopping: [] };
+  persist();
+}
+
+function editName() {
+  const n = prompt('Ismingiz:', prefs.name);
+  if (n && n.trim()) {
+    prefs.name = n.trim();
+    localStorage.setItem(PREF, JSON.stringify(prefs));
+    initProfile();
+  }
+}
+
+function initProfile() {
+  $('profileName').textContent = prefs.name;
+  const initials = (prefs.name.split(/\s+/).slice(0, 2).map(x => x[0]).join('') || 'LA').toUpperCase();
+  $('avatar').textContent = initials;
+  $('profileAvatar').textContent = initials;
+  $('voiceRate').value = prefs.rate;
+  $('alarmSound').checked = prefs.alarm;
+  $('voiceReply').checked = prefs.reply;
+  savePrefs();
+
+  const savedKey = getGeminiKey();
+  const savedModel = getGeminiModel();
+  $('geminiApiKey').value = savedKey;
+  $('geminiModel').value = savedModel;
+  updateGeminiBadge();
+  if (savedKey) {
+    setApiNotice('Gemini API kaliti ulangan. Buyruqlar Gemini AI orqali ishlaydi.', 'ok');
+  }
+}
+
+$('todayLabel').textContent = new Date().toLocaleDateString('uz-UZ', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long'
+});
+$('remTime').min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+initProfile();
+renderAll();
+setupRecognition();
+setInterval(checkReminders, 1000);
+</script>
+</body>
+</html>
