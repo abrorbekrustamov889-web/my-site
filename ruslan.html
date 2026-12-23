@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dadam uchun tabrik 📜</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Poppins:wght@300;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden}
+body{font-family:Poppins,sans-serif;color:#f4f1e8;background:radial-gradient(ellipse at 50% 40%,#132747 0%,#0b1526 40%,#10141b 72%,#030406 100%)}
+canvas{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;touch-action:none;display:block}
+.glass{font:600 15px Poppins,sans-serif;color:#fff3d1;letter-spacing:.05em;cursor:pointer;border:1px solid rgba(230,190,100,.65);border-radius:10px;padding:14px 34px;background:rgba(210,170,80,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 0 22px rgba(220,170,60,.35),inset 0 1px 0 rgba(255,240,200,.3);white-space:nowrap;-webkit-tap-highlight-color:transparent}
+.glass:hover{background:rgba(220,175,75,.28)}
+.glass:focus-visible{outline:3px solid #8cc4ff;outline-offset:3px}
+.float{position:fixed;left:50%;transform:translateX(-50%);transition:opacity .7s,visibility .7s}
+.hide{opacity:0;visibility:hidden;pointer-events:none}
+#letterBtn{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+#modal{position:fixed;inset:0;display:flex;padding:20px;overflow-y:auto;background:rgba(2,5,12,.6);transition:opacity .5s,visibility .5s}
+.card{margin:auto;width:100%;max-width:440px;text-align:center;padding:34px 24px 28px;border-radius:16px;background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(70,120,190,.13));border:1px solid rgba(230,190,100,.5);outline:1px solid rgba(230,190,100,.25);outline-offset:-8px;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 20px 70px rgba(0,0,0,.6),0 0 40px rgba(210,165,60,.2);transition:transform .6s cubic-bezier(.2,1,.3,1)}
+#modal.hide .card{transform:translateY(40px) scale(.9)}
+.card h2{font:700 clamp(20px,5.8vw,26px)/1.5 Cinzel,serif;color:#f3cf7a;margin-bottom:20px}
+.card p{font-weight:300;font-size:16px;line-height:1.8;margin-bottom:18px}
+.card .sign{font-weight:500;color:#cfd9e6;margin-bottom:24px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Tabrik animatsiyasi"></canvas>
+<button id="openBtn" class="glass float">OCHISH</button>
+<button id="letterBtn" class="glass float hide">📜 Xabarnomani ochish</button>
+<div id="modal" class="hide" role="dialog" aria-modal="true" aria-labelledby="title">
+  <div class="card">
+    <h2 id="title">Assalomu alaykum Ruslan dadajonim!</h2>
+    <p>Yangi yilingiz bilan tabriklayman!</p>
+    <p class="sign">Hurmat bilan, Abror Tech</p>
+    <button id="closeBtn" class="glass">Yopish</button>
+  </div>
+</div>
+<script>
+(() => {
+'use strict';
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const openBtn = document.getElementById('openBtn');
+const letterBtn = document.getElementById('letterBtn');
+const modal = document.getElementById('modal');
+const closeBtn = document.getElementById('closeBtn');
+const TAU = Math.PI * 2;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd = (a = 1, b = 0) => b + Math.random() * (a - b);
+
+/* Ranglar: 0 oltin, 1 och oltin, 2 kahrabo, 3 kumush, 4 oq, 5 moviy, 6 to'q ko'k */
+const COLORS = ['240,190,75','255,226,150','205,145,45','190,205,225','250,252,255','90,175,255','50,105,215'];
+const SPRITES = COLORS.map(c => {
+  const s = document.createElement('canvas'); s.width = s.height = 32;
+  const g = s.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, `rgba(${c},1)`);
+  gr.addColorStop(.25, `rgba(${c},.85)`);
+  gr.addColorStop(.55, `rgba(${c},.16)`);
+  gr.addColorStop(1, `rgba(${c},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  return s;
+});
+
+let W, H, DPR, P = [], stars = [], stage = 'envelope', stageTime = 0, clock = 0, last = 0;
+let env, emblem, nameBig, nameSmall, dial = [], waiting = false;
+
+function makeLayer(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR);
+  const g = c.getContext('2d');
+  g.scale(DPR, DPR); g.textAlign = 'center'; g.textBaseline = 'middle';
+  draw(g, w, h);
+  return { c, w, h };
+}
+const put = (img, x, y, s = 1) => ctx.drawImage(img.c, x - img.w * s / 2, y - img.h * s / 2, img.w * s, img.h * s);
+
+/* Geometrik oltin emblem: sakkizburchak va ikki kvadratli yulduz */
+function makeEmblem(size) {
+  return makeLayer(size * 1.3, size * 1.3, (g, w, h) => {
+    const x = w / 2, y = h / 2, r = size / 2;
+    const poly = (n, radius, turn) => {
+      g.beginPath();
+      for (let i = 0; i < n; i++) {
+        const a = turn + i * TAU / n;
+        g[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * radius, y + Math.sin(a) * radius);
+      }
+      g.closePath();
+    };
+    g.shadowColor = '#e6ad3c'; g.shadowBlur = 20 * DPR;
+    g.strokeStyle = '#f1c66a'; g.lineWidth = 2;
+    poly(4, r, 0); g.stroke();
+    poly(4, r, Math.PI / 4); g.stroke();
+    poly(8, r * .76, Math.PI / 8);
+    g.fillStyle = '#0c1830'; g.fill(); g.stroke();
+    poly(8, r * .68, Math.PI / 8); g.lineWidth = 1; g.stroke();
+    g.font = `700 ${size * .15}px Cinzel, serif`;
+    g.fillStyle = '#ffe7ae';
+    g.fillText('FOR DAD', x, y);
+  });
+}
+
+function makeName(fontSize, count) {
+  const probe = document.createElement('canvas').getContext('2d');
+  const font = s => `700 ${s}px Cinzel, serif`;
+  probe.font = font(fontSize);
+  const size = Math.min(fontSize, fontSize * W * .88 / probe.measureText('Ruslan').width);
+  probe.font = font(size);
+  const w = probe.measureText('Ruslan').width + size * .7, h = size * 1.7;
+  const img = makeLayer(w, h, g => {
+    g.font = font(size);
+    const gr = g.createLinearGradient(0, h * .3, 0, h * .7);
+    gr.addColorStop(0, '#fff6d8'); gr.addColorStop(.55, '#f0c261'); gr.addColorStop(1, '#b37d22');
+    g.fillStyle = gr; g.shadowColor = '#d99c2b'; g.shadowBlur = 20 * DPR;
+    g.fillText('Ruslan', w / 2, h / 2);
+    g.fillText('Ruslan', w / 2, h / 2);
+  });
+  const data = img.c.getContext('2d').getImageData(0, 0, img.c.width, img.c.height).data;
+  const all = [];
+  const step = Math.max(2, Math.round(2 * DPR));
+  for (let y = 0; y < img.c.height; y += step)
+    for (let x = 0; x < img.c.width; x += step)
+      if (data[(y * img.c.width + x) * 4 + 3] > 180) all.push([x / DPR - w / 2, y / DPR - h / 2]);
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.random() * (i + 1) | 0;
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  img.pts = all.slice(0, count);
+  if (!img.pts.length) img.pts = [[0, 0]];
+  return img;
+}
+
+/* 3D soat-kompas. Har nuqta: radius, burchak, chuqurlik, rang, harakat tezligi */
+function makeDial(n) {
+  const out = [];
+  const add = (r, a, z, c, move = 0) => out.push({ r, a, z, c, move });
+  const part = (share, fn) => { for (let i = 0, m = Math.floor(n * share); i < m; i++) fn(i, m); };
+  // qalin oltin halqa (ikki yuzli)
+  part(.3, (i, m) => add(1 + rnd(.035, -.035), i / m * TAU * 7, i % 2 ? .08 : -.08, i % 5 ? 0 : 1));
+  // ichki kumush halqa
+  part(.1, (i, m) => add(.72, i / m * TAU, 0, 3));
+  // 60 ta bo'linma, har beshinchisi uzun
+  part(.15, i => {
+    const t = i % 60, major = t % 5 === 0;
+    add(rnd(.94, major ? .79 : .89), t * TAU / 60, .05, major ? 1 : 3);
+  });
+  // sakkiz qirrali kompas yulduzi
+  part(.17, i => {
+    const k = i % 8, len = k % 2 ? .38 : .64, t = Math.random();
+    const side = (Math.random() < .5 ? -1 : 1) * (1 - t) * .09 * (Math.random() < .7 ? 1 : Math.random());
+    const x = t * len + .03;
+    add(Math.hypot(x, side), k * TAU / 8 + Math.atan2(side, x), -.03, k % 2 ? 6 : 5);
+  });
+  // strelkalar: daqiqa va soat
+  [[.11, .84, .045, 4, .7], [.08, .55, .065, 1, .12]].forEach(([share, len, width, color, speed]) => {
+    part(share, () => {
+      const t = Math.random(), x = t * (len + .15) - .15;
+      const side = rnd(1, -1) * width * (1 - t * .9);
+      add(Math.hypot(x, side), Math.atan2(side, x), .14, color, speed);
+    });
+  });
+  // markaz va yuqoridagi toj
+  part(.03, () => add(Math.sqrt(Math.random()) * .08, rnd(TAU), .18, 1));
+  while (out.length < n) {
+    const a = rnd(TAU), x = 1.14 + Math.cos(a) * .11, y = Math.sin(a) * .11;
+    add(Math.hypot(x, y), Math.PI / 2 + Math.atan2(y, x), 0, 2);
+  }
+  return out;
+}
+
+/* Konvert zarralari */
+function envelopePoint() {
+  const w = env.w / 2, h = env.h / 2;
+  if (Math.random() < .16) return { x: rnd(w, -w), y: rnd(h, -h), fill: true, c: 3 };
+  const lines = [[-w,-h,w,-h],[w,-h,w,h],[w,h,-w,h],[-w,h,-w,-h],[-w,-h,0,h*.25],[w,-h,0,h*.25],[-w,h,-w*.25,h*.06],[w,h,w*.25,h*.06],[-w-9,-h-9,w+9,-h-9],[w+9,-h-9,w+9,h+9],[w+9,h+9,-w-9,h+9],[-w-9,h+9,-w-9,-h-9]];
+  const lens = lines.map(l => Math.hypot(l[2] - l[0], l[3] - l[1]));
+  let pick = rnd(lens.reduce((a, b) => a + b)), i = 0;
+  while (i < lines.length - 1 && pick > lens[i]) pick -= lens[i++];
+  const [x1, y1, x2, y2] = lines[i], t = Math.random();
+  return { x: x1 + (x2 - x1) * t + rnd(1.5, -1.5), y: y1 + (y2 - y1) * t + rnd(1.5, -1.5), fill: false, c: i > 7 ? 3 : Math.random() < .8 ? 0 : 1 };
+}
+
+function build() {
+  W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  const count = Math.round(Math.min(3200, Math.max(1500, W * H / 320)));
+  const ew = Math.min(W * .85, 500, H * .8);
+  env = { w: ew, h: ew * .66, y: H * .44 };
+  openBtn.style.top = Math.min(H - 70, env.y + env.h / 2 + 34) + 'px';
+  emblem = makeEmblem(ew * .42);
+  nameBig = makeName(Math.min(W * .24, H * .24, 160), count);
+  nameSmall = makeName(Math.min(W * .15, H * .11, 90), Math.floor(count * .28));
+  dial = makeDial(Math.floor(count * .68));
+
+  P = Array.from({ length: count }, (_, i) => {
+    const e = envelopePoint(), old = P[i], q = Math.random();
+    const ring = i % 3 === 0;
+    return {
+      x: old ? old.x : e.x, y: old ? old.y : env.y - H / 2 + e.y, vx: 0, vy: 0, e,
+      size: rnd(2, .9), phase: rnd(TAU), speed: rnd(5.5, 2.8), q, ring,
+      angle: ring ? rnd(TAU) : (i % 4) * TAU / 4 + q * 5.5 + rnd(.35, -.35),
+      thick: rnd(1, -1),
+      swirl: [0, 1, 5, 6, 5][Math.random() * 5 | 0],
+      gold: [0, 0, 1, 2, 4][Math.random() * 5 | 0]
+    };
+  });
+  stars = Array.from({ length: Math.min(260, W * H / 4500 | 0) }, () => ({
+    x: rnd(W), y: rnd(H), s: rnd(3.2, .7), v: rnd(9, 2), p: rnd(TAU),
+    c: Math.random() < .6 ? 3 : Math.random() < .75 ? 0 : 4
+  }));
+}
+
+function setStage(s) {
+  stage = s; stageTime = 0;
+  if (s === 'compass') waiting = true;
+}
+
+function openEnvelope() {
+  if (stage !== 'envelope') return;
+  openBtn.classList.add('hide');
+  openBtn.disabled = true;
+  P.forEach(p => {
+    const a = rnd(TAU), f = rnd(900, 150);
+    p.vx = Math.cos(a) * f; p.vy = Math.sin(a) * f;
+  });
+  setStage('vortex');
+}
+
+function dot(x, y, size, color, alpha) {
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.drawImage(SPRITES[color], x - size, y - size, size * 2, size * 2);
+}
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000 || .016, .05);
+  last = now; clock += dt; stageTime += dt;
+
+  if (stage === 'vortex' && stageTime > 3) setStage('name');
+  else if (stage === 'name' && stageTime > 4.6) setStage('compass');
+  else if (waiting && stageTime > 2) {
+    waiting = false;
+    letterBtn.classList.remove('hide');
+  }
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
+
+  for (const s of stars) {
+    s.y -= s.v * dt;
+    if (s.y < -5) { s.y = H + 5; s.x = rnd(W); }
+    dot(s.x + Math.sin(clock * .3 + s.p) * 8, s.y, s.s, s.c, .35 + .3 * Math.sin(clock * 1.7 + s.p));
+  }
+
+  const cx = W / 2, mid = H / 2;
+  const R = Math.min(W * .36, H * .21), dy = H * .32;
+  const spin = clock * (calm ? .25 : .65);
+  const cs = Math.cos(spin), sn = Math.sin(spin);
+  const ct = Math.cos(.3), st = Math.sin(.3);
+  const gR = Math.min(W * .47, H * .55);
+  const damp = Math.exp(-3.5 * dt);
+
+  for (let i = 0; i < P.length; i++) {
+    const p = P[i];
+    let tx, ty, color, alpha = .8, size = p.size, rate = 5;
+    const wob = Math.sin(clock * 2 + p.phase);
+
+    if (stage === 'envelope') {
+      tx = p.e.x + wob;
+      ty = env.y - mid + p.e.y + Math.sin(clock * 1.2) * 5;
+      color = p.e.c;
+      alpha = (p.e.fill ? .25 : .75) + .2 * Math.sin(clock * 3 + p.phase);
+      size *= 1.8;
+    } else if (stage === 'vortex') {
+      // uchdan biri energiya halqasi, qolgani spiral galaktika
+      const a = p.angle + stageTime * (p.ring ? 2.4 : 3.2 - p.q * 2);
+      const r = p.ring ? gR * (.94 + p.thick * .035) : Math.pow(p.q, .75) * gR * .86 + 4;
+      const gx = Math.cos(a) * r, gz = Math.sin(a) * r;
+      const gy = p.thick * (p.ring ? 5 : (1 - p.q) * gR * .14);
+      const depth = gz * .87 - gy * .5;
+      const k = 700 / (700 - depth);
+      tx = gx * k; ty = (gy * .87 + gz * .48) * k;
+      color = p.ring ? (p.q < .65 ? 5 : 1) : p.q < .14 ? 4 : p.swirl;
+      size *= 1.9 * k; rate = p.speed;
+    } else if (stage === 'name') {
+      if (i % 10 === 0) {
+        tx = Math.cos(p.angle + clock * .15) * (p.q * W * .5);
+        ty = Math.sin(p.angle + clock * .15) * (p.q * H * .4);
+        color = p.swirl; alpha = .4;
+      } else {
+        const t = nameBig.pts[i % nameBig.pts.length];
+        tx = t[0] + wob * .8; ty = t[1] + Math.cos(clock * 2 + p.phase) * .8;
+        color = p.gold; alpha = .6;
+      }
+      size *= 1.4; rate = p.speed;
+    } else if (i < dial.length) {
+      const d = dial[i];
+      const a = d.a + (d.move ? Math.PI / 2 - clock * d.move : 0);
+      const lx = Math.cos(a) * d.r, ly = Math.sin(a) * d.r;
+      const x = lx * cs - d.z * sn, z = lx * sn + d.z * cs;
+      const y = ly * ct - z * st, depth = ly * st + z * ct;
+      const k = 4.5 / (4.5 - depth);
+      tx = x * R * k; ty = dy - mid - y * R * k;
+      color = d.c; alpha = .65 + depth * .25;
+      size *= 1.35 * k; rate = d.move ? 14 : 8;
+    } else if (i - dial.length < nameSmall.pts.length) {
+      const t = nameSmall.pts[i - dial.length];
+      tx = t[0]; ty = H * .71 - mid + t[1];
+      color = p.gold; alpha = .4 + .2 * wob; size *= 1.1; rate = p.speed;
+    } else {
+      const a = p.angle + clock * .25;
+      tx = Math.cos(a) * R * (1.2 + p.q * .6);
+      ty = dy - mid + Math.sin(a) * R * .4 + p.thick * R * .3;
+      color = p.swirl; alpha = .25 + .2 * wob; rate = 3;
+    }
+
+    const ease = 1 - Math.exp(-rate * dt);
+    p.vx *= damp; p.vy *= damp;
+    p.x += (tx - p.x) * ease + p.vx * dt;
+    p.y += (ty - p.y) * ease + p.vy * dt;
+    dot(cx + p.x, mid + p.y, size, color, alpha);
+  }
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+  if (stage === 'envelope') {
+    put(emblem, cx, env.y + Math.sin(clock * 1.2) * 5, 1 + Math.sin(clock * 2) * .025);
+  } else if (stage === 'name') {
+    ctx.globalAlpha = Math.max(0, Math.min(1, (stageTime - .7) / .9));
+    put(nameBig, cx, mid);
+  } else if (stage === 'compass') {
+    ctx.globalAlpha = Math.max(0, Math.min(1, stageTime - .5));
+    put(nameSmall, cx, H * .71);
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+
+function showLetter(show) {
+  modal.classList.toggle('hide', !show);
+  setTimeout(() => (show ? closeBtn : letterBtn).focus(), 60);
+}
+
+openBtn.addEventListener('click', openEnvelope);
+cv.addEventListener('pointerup', e => {
+  if (env && Math.abs(e.clientX - W / 2) < env.w / 2 && Math.abs(e.clientY - env.y) < env.h / 2) openEnvelope();
+});
+letterBtn.addEventListener('click', () => showLetter(true));
+closeBtn.addEventListener('click', () => showLetter(false));
+modal.addEventListener('click', e => { if (e.target === modal) showLetter(false); });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !modal.classList.contains('hide')) showLetter(false);
+});
+
+let resizeTimer;
+addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (env && (cv.clientWidth !== W || Math.abs(cv.clientHeight - H) > 1)) build();
+  }, 200);
+});
+
+/* Shriftlarni kutamiz, lekin 2.5 soniyadan ortiq emas */
+const fonts = document.fonts
+  ? Promise.all([
+      document.fonts.load('700 100px Cinzel'),
+      document.fonts.load('600 20px Poppins'),
+      document.fonts.load('300 16px Poppins')
+    ]).catch(() => {})
+  : Promise.resolve();
+Promise.race([fonts, new Promise(r => setTimeout(r, 2500))]).then(() => {
+  build();
+  requestAnimationFrame(frame);
+});
+})();
+</script>
+</body>
+</html>
